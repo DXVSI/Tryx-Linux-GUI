@@ -18,6 +18,7 @@
 #include "mediacatalogstore.h"
 #include "pasemetricsconfigstore.h"
 #include "printermediafileintegrity.h"
+#include "deviceworkermetrics_p.h"
 #include "printermediahelpers_p.h"
 #include "printermediaidentity.h"
 #include "printermediapreparer.h"
@@ -2709,6 +2710,8 @@ private slots:
     void firmwareExclusiveGateSuppressesReconnectUntilRelease();
     void firmwareWorkerQuiesceClosesTransport();
     void legacyWorkerSerialLifecycleAndQuiesce();
+    void legacyOverlayMetricsFollowThePcInfoPayload();
+    void legacySessionPublishesAvailableMetrics();
     void legacyHelpersPassArgumentsWithoutShellParsing();
     void legacyAdbStatusNamesTheMissingPart();
     void legacyHandshakeRetriesAndDropsLateReplies();
@@ -41513,6 +41516,69 @@ void PrinterProtocolTests::legacyWorkerSerialLifecycleAndQuiesce() {
     QCOMPARE(::poll(&descriptor, 1, 0), 1);
     QVERIFY(descriptor.revents & POLLHUP);
     QVERIFY(!(descriptor.revents & POLLIN));
+}
+
+// A cm01 display draws the values that Device::send_sysinfo puts into its
+// PcInfo payload and the clock; only those can be offered (issue #69).
+void PrinterProtocolTests::legacyOverlayMetricsFollowThePcInfoPayload() {
+    using tryx::worker_metrics::legacyOverlayMetrics;
+    const QStringList collected = {
+        QStringLiteral("CPU Temperature"), QStringLiteral("CPU Frequency"),
+        QStringLiteral("CPU Usage"), QStringLiteral("CPU Power"),
+        QStringLiteral("GPU Temperature"), QStringLiteral("GPU Frequency"),
+        QStringLiteral("GPU Usage"), QStringLiteral("GPU Power"),
+        QStringLiteral("Memory Frequency"), QStringLiteral("Memory Usage")};
+    const QStringList expected = {
+        QStringLiteral("CPU Temperature"), QStringLiteral("CPU Frequency"),
+        QStringLiteral("CPU Usage"), QStringLiteral("GPU Temperature"),
+        QStringLiteral("GPU Frequency"), QStringLiteral("GPU Usage"),
+        QStringLiteral("Memory Frequency"), QStringLiteral("Date&Time")};
+    QCOMPARE(legacyOverlayMetrics(collected), expected);
+    const QStringList catalog = tryxMetricsCatalog();
+    for (const QString &metric : expected)
+        QVERIFY2(catalog.contains(metric), qPrintable(metric));
+
+    // A host without a readable GPU offers no GPU metric.
+    QCOMPARE(legacyOverlayMetrics({QStringLiteral("CPU Usage"),
+                                   QStringLiteral("Memory Usage")}),
+             QStringList({QStringLiteral("CPU Usage"),
+                          QStringLiteral("Date&Time")}));
+    QCOMPARE(legacyOverlayMetrics({}),
+             QStringList({QStringLiteral("Date&Time")}));
+}
+
+void PrinterProtocolTests::legacySessionPublishesAvailableMetrics() {
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+    std::unique_ptr<DeviceManager> manager(DeviceManager::createForTesting(
+        temporaryDirectory.filePath(QStringLiteral("sys")),
+        temporaryDirectory.filePath(QStringLiteral("dev"))));
+    QSignalSpy publishedSpy(manager.get(),
+                            &DeviceManager::metricsStateUpdated);
+    const QStringList available = {
+        QStringLiteral("CPU Temperature"), QStringLiteral("GPU Temperature"),
+        QStringLiteral("Date&Time")};
+
+    emit manager->worker_->legacyMetricsAvailabilityChanged(available);
+    QVERIFY(manager->metricsState().availableMetrics.isEmpty());
+    QCOMPARE(publishedSpy.count(), 0);
+
+    emit manager->worker_->connected(
+        QStringLiteral("cm01"), QStringLiteral("legacy-serial"),
+        QStringLiteral("V1.0.2"), QStringLiteral("1.0"));
+    emit manager->worker_->legacyMetricsAvailabilityChanged(available);
+    QCOMPARE(manager->metricsState().availableMetrics, available);
+    QCOMPARE(publishedSpy.count(), 1);
+    QCOMPARE(publishedSpy.last().first()
+                 .value<TryxRuntimeMetricsState>().availableMetrics,
+             available);
+
+    emit manager->worker_->legacyMetricsAvailabilityChanged(available);
+    QCOMPARE(publishedSpy.count(), 1);
+
+    emit manager->worker_->disconnected();
+    QVERIFY(manager->metricsState().availableMetrics.isEmpty());
+    QCOMPARE(publishedSpy.count(), 2);
 }
 
 void PrinterProtocolTests::workerSessionsShareIoContextAndTeardown() {
