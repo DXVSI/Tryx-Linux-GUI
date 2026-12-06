@@ -209,11 +209,14 @@ public:
                                                   const QString &reason,
                                                   quint64 generation);
     void handleWorkerSysinfoSent();
+    void handleWorkerLegacyMetricsAvailabilityChanged(
+        const QStringList &availableMetrics);
     void handleWorkerPrinterSysinfoSent(quint64 generation);
     void handleWorkerPrinterSysinfoFailed(const QString &message,
                                           quint64 generation);
     void handleWorkerPrinterTransportReady(quint64 generation);
     bool legacyResultIsCurrent() const;
+    void clearLegacyMetricsAvailability();
     bool printerResultIsCurrent(quint64 generation) const;
     void publishOperationMetrics(
         const PrinterProtocol::PaseOverlayConfig &overlay, bool enabled,

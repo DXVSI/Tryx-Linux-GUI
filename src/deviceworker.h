@@ -155,6 +155,8 @@ signals:
     void brightnessSet(int value);
     void screenConfigSet();
     void sysinfoSent();
+    void legacyMetricsAvailabilityChanged(
+        const QStringList &availableMetrics);
     void mediaUploaded(const QString &filename);
     void mediaDeleted();
     void mediaListReady(const QStringList &files);
