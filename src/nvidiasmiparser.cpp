@@ -163,8 +163,8 @@ ParseResult parseNvidiaSmiCsv(const QByteArray &payload) {
         uuids.insert(gpu.uuid);
         bdfs.insert(gpu.pciBdf);
 
-        if (!parseIntegralMeasurement(fields.at(2), 0, 255,
-                                      &gpu.temperatureC) ||
+        if (!parseDecimalMeasurement(fields.at(2), 0.0, 255.0,
+                                     &gpu.temperatureC) ||
             !parseIntegralMeasurement(fields.at(3), 0, 100,
                                       &gpu.utilizationPercent) ||
             !parseIntegralMeasurement(fields.at(4), 0, 100000,
