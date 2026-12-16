@@ -443,6 +443,15 @@ void LegacyDeviceSession::sendLegacyMetrics() {
         metrics, gpuForPin(metrics, &primaryPin),
         tryxDefaultTemperatureUnit(),
         &labels, &values, &units);
+    for (QString &lbl : labels) {
+        if (lbl == QStringLiteral("CPU Temp")) lbl = QStringLiteral("CPU Temperature");
+        else if (lbl == QStringLiteral("GPU Temp")) lbl = QStringLiteral("GPU Temperature");
+        else if (lbl == QStringLiteral("CPU Utilization")) lbl = QStringLiteral("CPU Usage");
+        else if (lbl == QStringLiteral("GPU Utilization")) lbl = QStringLiteral("GPU Usage");
+        else if (lbl == QStringLiteral("CPU Clock")) lbl = QStringLiteral("CPU Frequency");
+        else if (lbl == QStringLiteral("GPU Clock")) lbl = QStringLiteral("GPU Frequency");
+        else if (lbl == QStringLiteral("Memory Usage")) lbl = QStringLiteral("Memory Utilization");
+    }
     if (!labels.isEmpty()) {
         sendSysinfo(labels, values, units);
     }

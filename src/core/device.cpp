@@ -1,3 +1,4 @@
+#include <cmath>
 #include "panorama/device.hpp"
 
 #include <fcntl.h>
@@ -618,7 +619,7 @@ std::optional<Response> Device::send_sysinfo(
     } else if (item.label == "CPU Voltage") {
       cpu["voltage"] = picojson::value(val);
     } else if (item.label == "GPU Temperature") {
-      gpu["temperature"] = picojson::value(item.value); // String!
+      gpu["temperature"] = picojson::value(std::to_string(static_cast<int>(std::round(val))));
     } else if (item.label == "GPU Frequency") {
       gpu["speed"] = picojson::value(val);
     } else if (item.label == "GPU Usage") {
