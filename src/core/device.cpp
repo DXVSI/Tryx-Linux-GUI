@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <iomanip>
@@ -618,7 +619,8 @@ std::optional<Response> Device::send_sysinfo(
     } else if (item.label == "CPU Voltage") {
       cpu["voltage"] = picojson::value(val);
     } else if (item.label == "GPU Temperature") {
-      gpu["temperature"] = picojson::value(item.value); // String!
+      // A string, and the firmware shows 0 for a decimal one.
+      gpu["temperature"] = picojson::value(std::to_string(std::lround(val)));
     } else if (item.label == "GPU Frequency") {
       gpu["speed"] = picojson::value(val);
     } else if (item.label == "GPU Usage") {
@@ -631,7 +633,8 @@ std::optional<Response> Device::send_sysinfo(
       motherboard["temperature"] = picojson::value(val);
     } else if (item.label == "Memory Frequency") {
       memory["speed"] = picojson::value(val);
-    } else if (item.label == "Memory Utilization") {
+    } else if (item.label == "Memory Usage" ||
+               item.label == "Memory Utilization") {
       memory["load"] = picojson::value(val);
     }
   }
