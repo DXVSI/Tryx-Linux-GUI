@@ -447,6 +447,7 @@ jobs:
           set -euo pipefail
           pacman -Syu --noconfirm --needed \
             appstream \
+            cmake \
             dbus \
             desktop-file-utils \
             ffmpeg \
@@ -454,7 +455,7 @@ jobs:
             hicolor-icon-theme \
             libusb \
             namcap \
-            protobuf \
+            ninja \
             qt6-base \
             qt6-declarative \
             qt6-tools \
@@ -722,6 +723,10 @@ jobs:
               exit 1
             fi
           done
+          # The runtime must start without the distribution's protobuf, whose
+          # soname changes with every update.
+          test "$(/usr/lib/tryx-panorama-manager/tryx-panorama-runtime --version)" = \
+            "tryx-panorama-runtime $version"
           DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/tryx-no-session-bus \
             QT_QPA_PLATFORM=offscreen \
             tryx-panorama-manager --smoke-test

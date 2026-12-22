@@ -7,13 +7,12 @@ pkgrel=1
 pkgdesc='Control compatible TRYX cooler displays on Linux'
 arch=('x86_64')
 url='https://github.com/DXVSI/Tryx-Linux-GUI'
-license=('GPL-3.0-or-later' 'MIT' 'BSD-2-Clause')
+license=('GPL-3.0-or-later' 'MIT' 'BSD-2-Clause' 'BSD-3-Clause' 'Apache-2.0')
 depends=(
   'dbus'
   'ffmpeg'
   'hicolor-icon-theme'
   'libusb'
-  'protobuf'
   'qt6-base'
   'qt6-declarative'
   'systemd'
@@ -27,32 +26,103 @@ optdepends=(
   'unzip: validate firmware ZIP archives'
 )
 makedepends=(
+  'cmake'
+  'ninja'
   'qt6-tools'
 )
+# Only the static libraries below read makepkg's compiler flags.
+options=('!lto')
 install=tryx-panorama-manager.install
+
+# Every Arch protobuf and abseil-cpp update changes their sonames, and a package
+# installed outside the repositories is not rebuilt with them, so a runtime
+# linked against the system libraries stops starting. Link pinned copies
+# statically instead. Keep protobuf at the version of the Flatpak manifest and
+# abseil-cpp on the release line named in protobuf's cmake/dependencies.cmake.
+_protobuf_version=36.1
+_abseil_version=20250512.2
 
 # The release workflow creates this archive from the exact checked-out commit.
 # Requiring its checksum keeps standalone builds fail-closed instead of trusting
 # a remotely mutable Git tag or a source with a skipped checksum.
 _local_archive="${pkgname}-${pkgver}.tar.xz"
 _missing_source_sha256='0000000000000000000000000000000000000000000000000000000000000000'
-source=("${_local_archive}")
-sha256sums=("${TRYX_LOCAL_SOURCE_SHA256:-${_missing_source_sha256}}")
+source=(
+  "${_local_archive}"
+  "https://github.com/protocolbuffers/protobuf/releases/download/v${_protobuf_version}/protobuf-${_protobuf_version}.tar.gz"
+  "https://github.com/abseil/abseil-cpp/releases/download/${_abseil_version}/abseil-cpp-${_abseil_version}.tar.gz"
+)
+sha256sums=(
+  "${TRYX_LOCAL_SOURCE_SHA256:-${_missing_source_sha256}}"
+  'dc74fa582f559cbd31614ddfefb4868f43c919d7184bde514bb47f90c6025eb8'
+  '71358f2e72e945d280bfab44090eacb3f98e10fead31fd97876f05a835510d92'
+)
 _source_dir="${pkgname}-${pkgver}"
 
+_build_static_dependency() {
+  local name=$1
+  shift
+  cmake -S "${srcdir}/${name}" -B "${srcdir}/build-${name}" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_CXX_STANDARD=17 \
+    -DCMAKE_INSTALL_PREFIX="${srcdir}/static" \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DCMAKE_PREFIX_PATH="${srcdir}/static" \
+    -DBUILD_SHARED_LIBS=OFF \
+    "$@"
+  cmake --build "${srcdir}/build-${name}"
+  cmake --install "${srcdir}/build-${name}"
+}
+
+# qmake takes protoc from PATH and the library flags from pkg-config.
+_use_static_dependencies() {
+  export PATH="${srcdir}/static/bin:${PATH}"
+  export PKG_CONFIG_PATH="${srcdir}/static/lib/pkgconfig"
+}
+
 build() {
+  _build_static_dependency "abseil-cpp-${_abseil_version}" \
+    -DABSL_BUILD_TESTING=OFF \
+    -DABSL_PROPAGATE_CXX_STD=ON
+  _build_static_dependency "protobuf-${_protobuf_version}" \
+    -Dprotobuf_BUILD_SHARED_LIBS=OFF \
+    -Dprotobuf_BUILD_TESTS=OFF \
+    -Dprotobuf_LOCAL_DEPENDENCIES_ONLY=ON \
+    -Dprotobuf_WITH_ZLIB=OFF
+
   cd "${srcdir}/${_source_dir}" || return 1
+  _use_static_dependencies
   qmake6 tryx-panorama-all.pro
   make
 }
 
 check() {
   cd "${srcdir}/${_source_dir}" || return 1
+  _use_static_dependencies
   dbus-run-session -- make package-check
 }
 
 package() {
   cd "${srcdir}/${_source_dir}" || return 1
+  _use_static_dependencies
   make INSTALL_ROOT="${pkgdir}" install
   packaging/scripts/verify-package-contents.sh "${pkgdir}"
+
+  local runtime="${pkgdir}/usr/lib/tryx-panorama-manager/tryx-panorama-runtime"
+  local dynamic_section
+  dynamic_section=$(readelf -d "${runtime}") || return 1
+  if grep -E 'NEEDED.*lib(protobuf|absl|utf8)' <<< "${dynamic_section}"; then
+    echo 'the runtime must not need a shared protobuf or abseil-cpp' >&2
+    return 1
+  fi
+
+  local licenses="${pkgdir}/usr/share/licenses/${pkgname}"
+  install -Dm644 "${srcdir}/protobuf-${_protobuf_version}/LICENSE" \
+    "${licenses}/protobuf-BSD-3-Clause.txt"
+  install -Dm644 \
+    "${srcdir}/protobuf-${_protobuf_version}/third_party/utf8_range/LICENSE" \
+    "${licenses}/utf8_range-MIT.txt"
+  install -Dm644 "${srcdir}/abseil-cpp-${_abseil_version}/LICENSE" \
+    "${licenses}/abseil-cpp-Apache-2.0.txt"
 }

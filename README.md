@@ -706,10 +706,13 @@ launch the application once, and enable GUI autostart in Settings only if
 wanted.
 
 The committed Arch PKGBUILD intentionally accepts only a local release source
-archive with an explicit checksum. From a clean release checkout, build it
+archive with an explicit checksum. It also downloads pinned protobuf and
+abseil-cpp sources and links them into the runtime, because each Arch update of
+these libraries changes their sonames. From a clean release checkout, build it
 with:
 
 ```fish
+sudo pacman -S --needed base-devel cmake dbus ffmpeg libusb ninja qt6-base qt6-declarative qt6-tools
 mkdir -p dist/source
 packaging/scripts/create-source-archive.sh dist/source
 set version (string trim < VERSION)
@@ -784,6 +787,10 @@ Arch Linux build dependencies:
 ```fish
 sudo pacman -S --needed base-devel dbus git libusb protobuf qt6-base qt6-declarative qt6-tools systemd
 ```
+
+A build made directly with qmake links the system protobuf and abseil-cpp, so on
+Arch it has to be rebuilt after each update of those packages. The Arch package
+links its own copies and keeps working.
 
 The qmake guard requires the protobuf compiler and C++ runtime to be from the
 same version. It treats an omitted trailing zero as formatting only, so
