@@ -1048,6 +1048,24 @@ TestCase {
         runtimeMock.displayChanged()
     }
 
+    function test_singlePlayModeHintIsLegacyOnly() {
+        const page = createTemporaryObject(
+            panoramaComponent, testCase.parent,
+            {"width": 1000, "height": 700})
+        verify(page !== null)
+        const hint = findChild(page, "legacySinglePlayModeHint")
+        verify(hint !== null)
+
+        page.playMode = "Single"
+        compare(hint.visible, false)
+
+        runtimeMock.legacyConnected = true
+        page.playMode = "Single"
+        compare(hint.visible, true)
+        page.playMode = "Loop"
+        compare(hint.visible, false)
+    }
+
     function test_mediaActionsArePerCardAndBrightnessIsBounded() {
         const page = createTemporaryObject(
             panoramaComponent, testCase,
