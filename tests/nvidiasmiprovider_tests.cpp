@@ -271,6 +271,7 @@ class NvidiaSmiProviderTests final : public QObject {
 private slots:
     void parsesZeroAndNormalizesIdentity();
     void preservesIndependentUnavailableFields();
+    void parsesDecimalTemperature();
     void malformedSnapshotFailsClosed_data();
     void malformedSnapshotFailsClosed();
     void supervisorIsolatesArgvEnvironmentAndDescriptors();
@@ -343,6 +344,29 @@ void NvidiaSmiProviderTests::preservesIndependentUnavailableFields() {
     QVERIFY(gpu.vramTotalMiB.available);
 }
 
+// Driver 620 reports temperature.gpu with decimals (issue #71).
+void NvidiaSmiProviderTests::parsesDecimalTemperature() {
+    const auto result = parseNvidiaSmiCsv(QByteArrayLiteral(
+        "GPU-0123456789abcdef, 00000000:01:00.0, 33.62, 5, 1597, "
+        "27.63, 1045, 16303\n"));
+
+    QVERIFY(result.ok());
+    QCOMPARE(result.gpus.size(), 1);
+    const auto &gpu = result.gpus.constFirst();
+    QVERIFY(gpu.temperatureC.available);
+    QCOMPARE(gpu.temperatureC.value, 33.62);
+    QVERIFY(gpu.utilizationPercent.available);
+    QCOMPARE(gpu.utilizationPercent.value, 5.0);
+    QVERIFY(gpu.graphicsClockMHz.available);
+    QCOMPARE(gpu.graphicsClockMHz.value, 1597.0);
+    QVERIFY(gpu.powerWatts.available);
+    QCOMPARE(gpu.powerWatts.value, 27.63);
+    QVERIFY(gpu.vramUsedMiB.available);
+    QCOMPARE(gpu.vramUsedMiB.value, qint64(1045));
+    QVERIFY(gpu.vramTotalMiB.available);
+    QCOMPARE(gpu.vramTotalMiB.value, qint64(16303));
+}
+
 void NvidiaSmiProviderTests::malformedSnapshotFailsClosed_data() {
     QTest::addColumn<QByteArray>("payload");
     QTest::addColumn<ParseFailure>("failure");
@@ -353,6 +377,9 @@ void NvidiaSmiProviderTests::malformedSnapshotFailsClosed_data() {
     QTest::newRow("unsupported-marker")
         << QByteArray("GPU-abc, 0000:01:00.0, 40, 1, 1000, "
                       "[Not Supported], 1, 2\n")
+        << ParseFailure::MalformedValue;
+    QTest::newRow("temperature-out-of-range")
+        << QByteArray("GPU-abc, 0000:01:00.0, 255.01, 1, 1000, 20, 1, 2\n")
         << ParseFailure::MalformedValue;
     QTest::newRow("invalid-utf8")
         << QByteArray("GPU-abc, 0000:01:00.0, 40, 1, 1000, 20, 1, 2\n")
