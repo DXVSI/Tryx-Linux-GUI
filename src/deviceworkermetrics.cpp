@@ -76,4 +76,22 @@ void collectPaseMetricValues(const SystemMetrics &metrics,
                  QStringLiteral("%"), metrics.ram.usageAvailable);
 }
 
+QStringList legacyOverlayMetrics(const QStringList &collectedLabels) {
+    // CPU and GPU power have no PcInfo field there, and the firmware knows
+    // memory load only as "Memory Utilization", so they are not offered.
+    static const QStringList kPcInfoLabels = {
+        QStringLiteral("CPU Temperature"), QStringLiteral("CPU Frequency"),
+        QStringLiteral("CPU Usage"), QStringLiteral("GPU Temperature"),
+        QStringLiteral("GPU Frequency"), QStringLiteral("GPU Usage"),
+        QStringLiteral("Memory Frequency")};
+    QStringList available;
+    for (const QString &label : collectedLabels) {
+        if (kPcInfoLabels.contains(label) && !available.contains(label)) {
+            available.append(label);
+        }
+    }
+    available.append(QStringLiteral("Date&Time"));
+    return available;
+}
+
 }

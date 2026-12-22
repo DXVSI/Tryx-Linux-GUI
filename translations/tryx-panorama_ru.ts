@@ -6717,6 +6717,10 @@
         <translation>Загруженные файлы сохраняются на устройстве. Выберите файл в Медиатеке и нажмите «Применить на дисплее», чтобы показать его.</translation>
     </message>
     <message>
+        <source>With Single, this display goes black when the video ends. Choose Loop to keep it playing.</source>
+        <translation>В режиме «Один файл» экран этого дисплея становится чёрным, когда видео заканчивается. Чтобы видео играло дальше, выберите «Повтор».</translation>
+    </message>
+    <message>
         <source>Split screen is not available for this display model.</source>
         <translation>Разделение экрана недоступно для этой модели дисплея.</translation>
     </message>

@@ -1574,6 +1574,20 @@ ScrollView {
                     }
                 }
 
+                // cm01 firmware V1.0.2 shows a black screen after the clip
+                // ends (issue #69).
+                Label {
+                    objectName: "legacySinglePlayModeHint"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    visible: root.runtime.legacyConnected &&
+                             !root.splitMode &&
+                             root.playMode === "Single"
+                    text: qsTr("With Single, this display goes black when the video ends. Choose Loop to keep it playing.")
+                    color: "#8d91a1"
+                    wrapMode: Text.WordWrap
+                }
+
                 Label {
                     objectName: "splitScreenUnavailableHint"
                     Layout.fillWidth: true

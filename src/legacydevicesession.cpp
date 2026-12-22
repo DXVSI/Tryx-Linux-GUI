@@ -443,6 +443,8 @@ void LegacyDeviceSession::sendLegacyMetrics() {
         metrics, gpuForPin(metrics, &primaryPin),
         tryxDefaultTemperatureUnit(),
         &labels, &values, &units);
+    emit events_.legacyMetricsAvailabilityChanged(
+        legacyOverlayMetrics(labels));
     if (!labels.isEmpty()) {
         sendSysinfo(labels, values, units);
     }
