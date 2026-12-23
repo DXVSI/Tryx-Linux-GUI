@@ -33,6 +33,16 @@
   <url type="bugtracker">https://github.com/DXVSI/Tryx-Linux-GUI/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="2.6.2" type="stable" date="2026-12-23">
+      <description>
+        <ul>
+          <li>Link protobuf and abseil-cpp statically into the Arch package, so an Arch update of either library no longer stops the runtime from starting.</li>
+          <li>Accept the decimal GPU temperature that nvidia-smi prints with NVIDIA driver 620, instead of rejecting the whole reply and showing every GPU metric as unavailable.</li>
+          <li>Publish the metrics that a legacy cm01 display can show, so the Display page offers them for the overlay.</li>
+          <li>On a legacy display, say under the play mode that Single ends in a black screen and that Loop keeps the video playing.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.6.1" type="stable" date="2026-11-27">
       <description>
         <ul>
