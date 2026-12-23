@@ -1,3 +1,12 @@
+tryx-panorama-manager (2.6.2-1) noble; urgency=medium
+
+  * Link protobuf and abseil-cpp statically into the Arch package, so an Arch update of either library no longer stops the runtime from starting.
+  * Accept the decimal GPU temperature that nvidia-smi prints with NVIDIA driver 620, instead of rejecting the whole reply and showing every GPU metric as unavailable.
+  * Publish the metrics that a legacy cm01 display can show, so the Display page offers them for the overlay.
+  * On a legacy display, say under the play mode that Single ends in a black screen and that Loop keeps the video playing.
+
+ -- DXVSI <dxvsi123@gmail.com>  Wed, 23 Dec 2026 11:45:00 +0000
+
 tryx-panorama-manager (2.6.1-1) noble; urgency=medium
 
   * Keep the session when a STAGE ARGB 360 does not acknowledge a new configuration: Apply waits one second, then confirms the write by reading the configuration back, as it already does for the Turris 620, instead of closing the session and asking for a reconnect.

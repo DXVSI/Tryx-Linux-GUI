@@ -1,5 +1,5 @@
 Name:           tryx-panorama-manager
-Version:        2.6.1
+Version:        2.6.2
 Release:        1%{?dist}
 Summary:        Linux manager for supported TRYX cooler displays
 
@@ -121,6 +121,12 @@ udevadm verify --resolve-names=never \
 %{_mandir}/man1/tryx.1*
 
 %changelog
+* Wed Dec 23 2026 DXVSI <DXVSI@users.noreply.github.com> - 2.6.2-1
+- Link protobuf and abseil-cpp statically into the Arch package, so an Arch update of either library no longer stops the runtime from starting.
+- Accept the decimal GPU temperature that nvidia-smi prints with NVIDIA driver 620, instead of rejecting the whole reply and showing every GPU metric as unavailable.
+- Publish the metrics that a legacy cm01 display can show, so the Display page offers them for the overlay.
+- On a legacy display, say under the play mode that Single ends in a black screen and that Loop keeps the video playing.
+
 * Fri Nov 27 2026 DXVSI <DXVSI@users.noreply.github.com> - 2.6.1-1
 - Keep the session when a STAGE ARGB 360 does not acknowledge a new configuration: Apply waits one second, then confirms the write by reading the configuration back, as it already does for the Turris 620, instead of closing the session and asking for a reconnect.
 - Publish a second DEB built on Ubuntu 26.04, because the Ubuntu 24.04 package depends on Qt library package names that Ubuntu 26.04 no longer has.

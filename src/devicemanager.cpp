@@ -1357,6 +1357,11 @@ DeviceManager::DeviceManager(PrinterDeviceMonitor *printerMonitor,
     }
     connect(worker_, &DeviceWorker::sysinfoSent, this,
             [this]() { sessionController_.handleWorkerSysinfoSent(); });
+    connect(worker_, &DeviceWorker::legacyMetricsAvailabilityChanged, this,
+            [this](const QStringList &availableMetrics) {
+                sessionController_.handleWorkerLegacyMetricsAvailabilityChanged(
+                    availableMetrics);
+            });
     connect(worker_, &DeviceWorker::printerSysinfoSent, this,
             [this](quint64 generation) {
                 sessionController_.handleWorkerPrinterSysinfoSent(generation);

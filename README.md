@@ -254,6 +254,19 @@ XDG Autostart entry for the GUI. Login start hides the initial window only when
 Hide to tray is selected and a tray host is actually available; otherwise the
 window is shown. This switch never changes the background runtime service.
 
+## What's new in 2.6.2
+
+- The Arch package carries its own protobuf and abseil-cpp inside the runtime,
+  so an Arch update of either library no longer stops it from starting (#73).
+- GPU metrics work again with NVIDIA driver 620, which prints the temperature
+  as a decimal number. The app rejected the whole `nvidia-smi` reply because of
+  it and showed every GPU value as unavailable (#71).
+- On legacy `cm01` displays, the Display page offers the metrics the display
+  can show: CPU and GPU temperature, usage and frequency, memory frequency, and
+  date and time. The list was empty before (#69).
+- On the same displays, the Display page says that with Single the screen goes
+  black when the video ends, and that Loop keeps it playing (#69).
+
 ## What's new in 2.6.1
 
 - On the STAGE ARGB 360, Apply no longer drops the session. The STAGE stores a
@@ -628,7 +641,7 @@ runtime remote, and a working USB portal backend are required. Stop any other
 TRYX runtime before starting this build.
 
 ```fish
-flatpak install --user ./tryx-panorama-manager-2.6.1-experimental-x86_64.flatpak
+flatpak install --user ./tryx-panorama-manager-2.6.2-experimental-x86_64.flatpak
 flatpak run io.github.dxvsi.tryx_panorama_manager//experimental
 ```
 
@@ -662,16 +675,16 @@ Install a downloaded package with the package manager for your distribution:
 # Fedora. Enable RPM Fusion Free first because media conversion requires the
 # full ffmpeg package with the libx264 encoder.
 set tryx_fedora_release (rpm -E %fedora)
-sudo dnf install --allowerasing ./tryx-panorama-manager-2.6.1-1.fc$tryx_fedora_release.x86_64.rpm
+sudo dnf install --allowerasing ./tryx-panorama-manager-2.6.2-1.fc$tryx_fedora_release.x86_64.rpm
 
 # Ubuntu 24.04 or Linux Mint 22
-sudo apt install ./tryx-panorama-manager_2.6.1-1_amd64.deb
+sudo apt install ./tryx-panorama-manager_2.6.2-1_amd64.deb
 
 # Ubuntu 26.04
-sudo apt install ./tryx-panorama-manager_2.6.1-1_ubuntu26.04_amd64.deb
+sudo apt install ./tryx-panorama-manager_2.6.2-1_ubuntu26.04_amd64.deb
 
 # Arch Linux
-sudo pacman -U ./tryx-panorama-manager-2.6.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./tryx-panorama-manager-2.6.2-1-x86_64.pkg.tar.zst
 ```
 
 These commands use the distribution package manager to resolve and download
@@ -706,10 +719,13 @@ launch the application once, and enable GUI autostart in Settings only if
 wanted.
 
 The committed Arch PKGBUILD intentionally accepts only a local release source
-archive with an explicit checksum. From a clean release checkout, build it
+archive with an explicit checksum. It also downloads pinned protobuf and
+abseil-cpp sources and links them into the runtime, because each Arch update of
+these libraries changes their sonames. From a clean release checkout, build it
 with:
 
 ```fish
+sudo pacman -S --needed base-devel cmake dbus ffmpeg libusb ninja qt6-base qt6-declarative qt6-tools
 mkdir -p dist/source
 packaging/scripts/create-source-archive.sh dist/source
 set version (string trim < VERSION)
@@ -784,6 +800,10 @@ Arch Linux build dependencies:
 ```fish
 sudo pacman -S --needed base-devel dbus git libusb protobuf qt6-base qt6-declarative qt6-tools systemd
 ```
+
+A build made directly with qmake links the system protobuf and abseil-cpp, so on
+Arch it has to be rebuilt after each update of those packages. The Arch package
+links its own copies and keeps working.
 
 The qmake guard requires the protobuf compiler and C++ runtime to be from the
 same version. It treats an omitted trailing zero as formatting only, so

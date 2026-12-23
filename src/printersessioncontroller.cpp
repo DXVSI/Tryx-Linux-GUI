@@ -1534,6 +1534,7 @@ void PrinterSessionController::handleWorkerConnected(const QString &pid,
     state_.legacyProductId = pid.trimmed();
     state_.connected = true;
     state_.printerClassConnected = false;
+    clearLegacyMetricsAvailability();
     emit deviceConnected(pid, serial, fw, app);
 }
 
@@ -1544,6 +1545,7 @@ void PrinterSessionController::handleWorkerDisconnected() {
     }
     state_.legacyProductId.clear();
     state_.connected = false;
+    clearLegacyMetricsAvailability();
     emit deviceDisconnected();
 }
 
@@ -1907,6 +1909,24 @@ void PrinterSessionController::handleWorkerSysinfoSent() {
     if (legacyResultIsCurrent()) {
         emit sysinfoSent();
     }
+}
+
+void PrinterSessionController::handleWorkerLegacyMetricsAvailabilityChanged(
+    const QStringList &availableMetrics) {
+    if (!legacyResultIsCurrent() ||
+        state_.metricsState.availableMetrics == availableMetrics) {
+        return;
+    }
+    state_.metricsState.availableMetrics = availableMetrics;
+    publishMetricsState();
+}
+
+void PrinterSessionController::clearLegacyMetricsAvailability() {
+    if (state_.metricsState.availableMetrics.isEmpty()) {
+        return;
+    }
+    state_.metricsState.availableMetrics.clear();
+    publishMetricsState();
 }
 
 void PrinterSessionController::handleWorkerPrinterSysinfoSent(
