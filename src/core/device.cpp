@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -608,7 +609,10 @@ std::optional<Response> Device::send_sysinfo(
   // Fill from provided data
   for (const auto& item : data) {
     double val = 0;
-    try { val = std::stod(item.value); } catch (...) {}
+    // std::stod would read "33.62" as 33 in a locale with a decimal comma.
+    std::from_chars(item.value.data(), item.value.data() + item.value.size(),
+                    val);
+    if (!std::isfinite(val)) val = 0;
 
     if (item.label == "CPU Temperature") {
       cpu["temperature"] = picojson::value(val);

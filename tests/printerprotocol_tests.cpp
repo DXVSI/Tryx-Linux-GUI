@@ -41486,8 +41486,11 @@ void PrinterProtocolTests::legacyWorkerSerialLifecycleAndQuiesce() {
     QCOMPARE(brightnessSpy.count(), 1);
     QCOMPARE(brightnessSpy.first().first().toInt(), 42);
     worker.setRotation(90);
-    worker.sendSysinfo({QStringLiteral("CPU Temperature")},
-                      {QStringLiteral("50")}, {QStringLiteral("°C")});
+    worker.sendSysinfo(
+        {QStringLiteral("CPU Temperature"), QStringLiteral("GPU Temperature"),
+         QStringLiteral("Memory Usage")},
+        {QStringLiteral("50"), QStringLiteral("33.62"), QStringLiteral("47")},
+        {QStringLiteral("°C"), QStringLiteral("°C"), QStringLiteral("%")});
     QCOMPARE(sysinfoSpy.count(), 1);
     QCOMPARE(errorSpy.count(), 0);
     worker.quiesceForFirmware(QStringLiteral("legacy-lease"), 12);
@@ -41512,6 +41515,17 @@ void PrinterProtocolTests::legacyWorkerSerialLifecycleAndQuiesce() {
         QStringLiteral("all")}));
     QCOMPARE(payloads.at(1).value(QStringLiteral("value")).toInt(), 42);
     QCOMPARE(payloads.at(2).value(QStringLiteral("degree")).toInt(), 90);
+    const auto pcInfoValue = [&](const QString &part, const QString &field) {
+        return payloads.at(3).value(part).toObject().value(field);
+    };
+    QCOMPARE(pcInfoValue(QStringLiteral("cpu"), QStringLiteral("temperature")),
+             QJsonValue(50.0));
+    // The firmware reads the GPU temperature as a string and shows 0 for a
+    // decimal one (PR #72).
+    QCOMPARE(pcInfoValue(QStringLiteral("gpu"), QStringLiteral("temperature")),
+             QJsonValue(QStringLiteral("34")));
+    QCOMPARE(pcInfoValue(QStringLiteral("memory"), QStringLiteral("load")),
+             QJsonValue(47.0));
     pollfd descriptor{master, POLLIN, 0};
     QCOMPARE(::poll(&descriptor, 1, 0), 1);
     QVERIFY(descriptor.revents & POLLHUP);
