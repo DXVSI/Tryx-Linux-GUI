@@ -6384,6 +6384,11 @@
         <translation>Нет превью</translation>
     </message>
     <message>
+        <location filename="../qml/pages/PanoramaPage.qml" line="1287"/>
+        <source>Apply to view on device</source>
+        <translation>Примените для просмотра на устройстве</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/PanoramaPage.qml" line="1327"/>
         <source>No media available</source>
         <translation>Нет доступных медиафайлов</translation>
@@ -8008,8 +8013,8 @@
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="6749"/>
-        <source>TRYX accepted and activated the configuration, but device readback failed</source>
-        <translation>TRYX принял и активировал конфигурацию, но не удалось прочитать её обратно с устройства</translation>
+        <source>Could not verify the configuration sent to TRYX</source>
+        <translation>Не удалось проверить конфигурацию, отправленную на TRYX</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="5570"/>
@@ -8023,8 +8028,8 @@
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="6751"/>
-        <source>TRYX accepted and activated the configuration, but device readback failed: %1</source>
-        <translation>TRYX принял и активировал конфигурацию, но не удалось прочитать её обратно с устройства: %1</translation>
+        <source>Could not verify the configuration sent to TRYX: %1</source>
+        <translation>Не удалось проверить конфигурацию, отправленную на TRYX: %1</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="6764"/>
@@ -8078,23 +8083,23 @@
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7049"/>
-        <source>TRYX accepted the user configuration but rejected overlay activation</source>
-        <translation>TRYX принял пользовательскую конфигурацию, но отклонил активацию наложения</translation>
+        <source>TRYX rejected overlay activation</source>
+        <translation>TRYX отклонил активацию наложения</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7051"/>
-        <source>TRYX accepted the user configuration but rejected overlay activation: %1</source>
-        <translation>TRYX принял пользовательскую конфигурацию, но отклонил активацию наложения: %1</translation>
+        <source>TRYX rejected overlay activation: %1</source>
+        <translation>TRYX отклонил активацию наложения: %1</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7072"/>
-        <source>TRYX accepted the user configuration, but activation was not confirmed. The configuration may already be stored; automatic rollback is disabled</source>
-        <translation>TRYX принял пользовательскую конфигурацию, но активация не подтверждена. Конфигурация уже могла быть сохранена. Автоматический откат отключён</translation>
+        <source>TRYX activation was not confirmed. The configuration may already be stored; automatic rollback is disabled</source>
+        <translation>Активация на TRYX не подтверждена. Конфигурация уже могла быть сохранена. Автоматический откат отключён</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7074"/>
-        <source>TRYX accepted the user configuration, but activation failed: %1. The configuration may already be stored; automatic rollback is disabled</source>
-        <translation>TRYX принял пользовательскую конфигурацию, но активация завершилась ошибкой: %1. Конфигурация уже могла быть сохранена. Автоматический откат отключён</translation>
+        <source>TRYX activation failed: %1. The configuration may already be stored; automatic rollback is disabled</source>
+        <translation>Не удалось активировать конфигурацию на TRYX: %1. Конфигурация уже могла быть сохранена. Автоматический откат отключён</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="2174"/>

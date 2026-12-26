@@ -1230,6 +1230,9 @@ ScrollView {
                                 root.mediaOriginKind(mediaSource)
                             readonly property string originLabel:
                                 root.mediaOriginLabel(mediaSource)
+                            readonly property string presetTitle:
+                                originKind === 2
+                                ? root.runtime.devicePresetTitle(mediaName) : ""
                             readonly property string formattedSize:
                                 root.formatMediaSize(mediaSize)
 
@@ -1241,6 +1244,7 @@ ScrollView {
                                 root.selectedMedia.indexOf(mediaName) >= 0
                             Accessible.name: mediaName
                             Accessible.description:
+                                (presetTitle ? presetTitle + ", " : "") +
                                 originLabel + ", " + formattedSize
                             Accessible.selectable: true
                             Accessible.selected: highlighted
@@ -1266,6 +1270,7 @@ ScrollView {
                                     color: "#15181b"
                                     radius: 5
                                     Image {
+                                        id: mediaThumbnail
                                         anchors.fill: parent
                                         anchors.margins: 3
                                         source: mediaDelegate.thumbnailUrl
@@ -1273,12 +1278,18 @@ ScrollView {
                                         asynchronous: true
                                     }
                                     Label {
-                                        anchors.centerIn: parent
-                                        visible:
-                                            String(mediaDelegate.thumbnailUrl)
-                                            .length === 0
-                                        text: qsTr("No preview")
-                                        color: "#6f7383"
+                                        anchors.fill: parent
+                                        anchors.topMargin: 36
+                                        anchors.margins: 4
+                                        visible: mediaThumbnail.status === Image.Null ||
+                                                 mediaThumbnail.status === Image.Error
+                                        text: mediaDelegate.originKind === 2
+                                              ? qsTr("Apply to view on device")
+                                              : qsTr("No preview")
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                        wrapMode: Text.WordWrap
+                                        color: "#aeb3c1"
                                     }
                                     Rectangle {
                                         id: mediaOriginBadge
@@ -1448,7 +1459,8 @@ ScrollView {
                                 }
                                 Label {
                                     Layout.fillWidth: true
-                                    text: mediaDelegate.mediaName
+                                    text: mediaDelegate.presetTitle || mediaDelegate.mediaName
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                     font.pixelSize: 12
                                 }
