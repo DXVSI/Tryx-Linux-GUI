@@ -1066,6 +1066,24 @@ TestCase {
         compare(hint.visible, false)
     }
 
+    function test_legacyConnectedEnablesMediaUpload() {
+        runtimeMock.legacyConnected = false
+        runtimeMock.displaySessionActive = false
+        const page = createTemporaryObject(
+            panoramaComponent, testCase,
+            {"width": 1000, "height": 700})
+        verify(page !== null)
+        const uploadButton = findChild(page, "uploadMediaButton")
+        verify(uploadButton !== null)
+        compare(uploadButton.enabled, false)
+
+        runtimeMock.legacyConnected = true
+        compare(uploadButton.enabled, true)
+
+        runtimeMock.legacyConnected = false
+        runtimeMock.displaySessionActive = true
+    }
+
     function test_mediaActionsArePerCardAndBrightnessIsBounded() {
         const page = createTemporaryObject(
             panoramaComponent, testCase,
