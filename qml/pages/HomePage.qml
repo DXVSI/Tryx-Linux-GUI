@@ -179,13 +179,15 @@ ScrollView {
                             Layout.preferredWidth: 9
                             Layout.preferredHeight: 9
                             radius: 5
-                            color: root.runtime.displaySessionActive
+                            color: (root.runtime.displaySessionActive ||
+                                    root.runtime.legacyConnected)
                                    ? "#66d18f" : "#efb85f"
                         }
 
                         Label {
                             text: root.runtime.connectionStatus
-                            color: root.runtime.displaySessionActive
+                            color: (root.runtime.displaySessionActive ||
+                                    root.runtime.legacyConnected)
                                    ? "#bceccc" : "#efcf94"
                             elide: Text.ElideRight
                             Layout.fillWidth: true
