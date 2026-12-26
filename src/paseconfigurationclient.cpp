@@ -1720,9 +1720,9 @@ bool PaseConfigurationClient::applyPaseConfiguration(const QString &devicePath,
             *errorMessage =
                 readback.error.isEmpty()
                     ? QObject::tr(
-                          "TRYX accepted and activated the configuration, but device readback failed")
+                          "Could not verify the configuration sent to TRYX")
                     : QObject::tr(
-                          "TRYX accepted and activated the configuration, but device readback failed: %1")
+                          "Could not verify the configuration sent to TRYX: %1")
                           .arg(readback.error);
         }
         return false;
@@ -1938,10 +1938,8 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
     panorama::wire::v1::Response response;
     PrinterTransactionChannel::TransactionOutcome outcome =
         PrinterTransactionChannel::TransactionOutcome::NotSent;
-    // Turris and the STAGE store the configuration without acknowledging it
-    // within the transaction window; keep the transport on a clean timeout
-    // and let the readback confirm the write. An acknowledgement that comes
-    // later carries this request's track id and is skipped by the readback.
+    // Only a clean timeout after the full write can proceed to verification.
+    // A late acknowledgement carries the old track id and cannot satisfy it.
     const int ackWindowMs = productProfile_.userConfigurationAckWindowMs;
     const bool tolerateSilence = ackWindowMs > 0;
     if (channel_.execute(&request, panorama::wire::v1::Response::kAcknowledgement,
@@ -1962,7 +1960,7 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
                     ? QStringLiteral(
                           "tryx_turris_negotiation command=user_config outcome=unconfirmed")
                     : QStringLiteral(
-                          "TRYX user configuration was not acknowledged within %1 ms; the readback confirms it")
+                          "TRYX user configuration was not acknowledged within %1 ms; awaiting activation and readback")
                           .arg(ackWindowMs))
             << (errorMessage && !errorMessage->isEmpty()
                     ? QStringLiteral("error=\"%1\"").arg(*errorMessage)
@@ -2038,7 +2036,7 @@ bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
     if (sendRunConfigTrigger(devicePath, &activationError, context, overlay,
                              activationDetails)) {
         if (mutationDetails) {
-            mutationDetails->outcome = MutationOutcome::Succeeded;
+            mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
         }
         return true;
     }
@@ -2053,23 +2051,22 @@ bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
             *errorMessage =
                 activationError.isEmpty()
                     ? QObject::tr(
-                          "TRYX accepted the user configuration but rejected overlay activation")
+                          "TRYX rejected overlay activation")
                     : QObject::tr(
-                          "TRYX accepted the user configuration but rejected overlay activation: %1")
+                          "TRYX rejected overlay activation: %1")
                           .arg(activationError);
         }
         return false;
     }
     if (mutationDetails) {
-        // UserConfiguration was already acknowledged before the layout was sent.
+        // UserConfiguration was fully sent before the layout.
         // A cancellation or transport loss at this boundary cannot prove that
         // activation did not happen, so it must never be reported as a clean
         // cancellation that would be safe to replay automatically.
         mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
     }
 
-    // UserConfiguration already received a successful acknowledgement. The
-    // wire contract exposes no transaction or rollback primitive, so another write
+    // The wire contract exposes no transaction or rollback primitive, so another write
     // would be an unsafe best-effort mutation, especially after a connection epoch
     // change. Close the uncertain session and report the partial boundary.
     channel_.closeDevice();
@@ -2077,9 +2074,9 @@ bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
         *errorMessage =
             activationError.isEmpty()
                 ? QObject::tr(
-                      "TRYX accepted the user configuration, but activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
+                      "TRYX activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
                 : QObject::tr(
-                      "TRYX accepted the user configuration, but activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
+                      "TRYX activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
                       .arg(activationError);
     }
     return false;

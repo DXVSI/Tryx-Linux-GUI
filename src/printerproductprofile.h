@@ -65,8 +65,7 @@ struct PrinterProductProfile {
     // How long to wait for the acknowledgement of UserConfiguration (200).
     // When none arrives in this window the connection stays open and the
     // readback after activation confirms the write. 0: the device must
-    // acknowledge within the full transaction timeout. Turris and STAGE
-    // firmware store the configuration without acknowledging it.
+    // acknowledge within the full transaction timeout.
     int userConfigurationAckWindowMs = 0;
     // Keep one bulk IN transfer pending between requests, as the official
     // bridge does. With the IN armed only around each request, the idle link
