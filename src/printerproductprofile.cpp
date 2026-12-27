@@ -146,8 +146,8 @@ PrinterProductProfile turrisProfile() {
 // command set (PaseConfigurationClient, PaseMediaClient) and the holo640
 // screen profile: one 640x480 area, 4:3 only. Its converter writes every
 // kind in the official media header, with the settings this application
-// already uses for Turris. Mapped from the official application only; not
-// tested on hardware.
+// already uses for Turris. Mapped from the official application; issue #85
+// reports Apply and upload working on hardware.
 PrinterProductProfile holoProfile() {
     PrinterProductProfile profile;
     profile.productId = 0x1051;
@@ -160,6 +160,9 @@ PrinterProductProfile holoProfile() {
     // KANALI writes mirror=false, ui_rotation=0 and media_rotation=0.
     profile.orientationModel = PrinterDisplayOrientationModel::RotationFields;
     profile.fileTransferTrackId = 0;
+    // The HOLO stores a UserConfiguration (200) but sends no acknowledgement
+    // within 3 s (issue #85).
+    profile.userConfigurationAckWindowMs = 1000;
     profile.keepBulkInPending = true;
     profile.defaultPowerOnMedia =
         QStringLiteral("default_poweron.mp4.h264_640x480");
