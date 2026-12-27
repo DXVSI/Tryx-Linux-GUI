@@ -8013,6 +8013,11 @@
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="6749"/>
+        <source>TRYX accepted and activated the configuration, but device readback failed</source>
+        <translation>TRYX принял и активировал конфигурацию, но не удалось прочитать её обратно с устройства</translation>
+    </message>
+    <message>
+        <location filename="../src/printerprotocol.cpp" line="6749"/>
         <source>Could not verify the configuration sent to TRYX</source>
         <translation>Не удалось проверить конфигурацию, отправленную на TRYX</translation>
     </message>
@@ -8025,6 +8030,11 @@
         <location filename="../src/printerprotocol.cpp" line="5584"/>
         <source>Expected replacement media identity is not eligible for reference preflight</source>
         <translation>Идентификатор ожидаемой новой копии не подходит для предварительной проверки ссылок</translation>
+    </message>
+    <message>
+        <location filename="../src/printerprotocol.cpp" line="6751"/>
+        <source>TRYX accepted and activated the configuration, but device readback failed: %1</source>
+        <translation>TRYX принял и активировал конфигурацию, но не удалось прочитать её обратно с устройства: %1</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="6751"/>
@@ -8083,8 +8093,18 @@
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7049"/>
+        <source>TRYX accepted the user configuration but rejected overlay activation</source>
+        <translation>TRYX принял пользовательскую конфигурацию, но отклонил активацию наложения</translation>
+    </message>
+    <message>
+        <location filename="../src/printerprotocol.cpp" line="7049"/>
         <source>TRYX rejected overlay activation</source>
         <translation>TRYX отклонил активацию наложения</translation>
+    </message>
+    <message>
+        <location filename="../src/printerprotocol.cpp" line="7051"/>
+        <source>TRYX accepted the user configuration but rejected overlay activation: %1</source>
+        <translation>TRYX принял пользовательскую конфигурацию, но отклонил активацию наложения: %1</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7051"/>
@@ -8093,8 +8113,18 @@
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7072"/>
+        <source>TRYX accepted the user configuration, but activation was not confirmed. The configuration may already be stored; automatic rollback is disabled</source>
+        <translation>TRYX принял пользовательскую конфигурацию, но активация не подтверждена. Конфигурация уже могла быть сохранена. Автоматический откат отключён</translation>
+    </message>
+    <message>
+        <location filename="../src/printerprotocol.cpp" line="7072"/>
         <source>TRYX activation was not confirmed. The configuration may already be stored; automatic rollback is disabled</source>
         <translation>Активация на TRYX не подтверждена. Конфигурация уже могла быть сохранена. Автоматический откат отключён</translation>
+    </message>
+    <message>
+        <location filename="../src/printerprotocol.cpp" line="7074"/>
+        <source>TRYX accepted the user configuration, but activation failed: %1. The configuration may already be stored; automatic rollback is disabled</source>
+        <translation>TRYX принял пользовательскую конфигурацию, но активация завершилась ошибкой: %1. Конфигурация уже могла быть сохранена. Автоматический откат отключён</translation>
     </message>
     <message>
         <location filename="../src/printerprotocol.cpp" line="7074"/>

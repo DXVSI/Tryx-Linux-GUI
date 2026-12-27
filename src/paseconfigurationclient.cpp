@@ -1703,13 +1703,15 @@ bool PaseConfigurationClient::applyPaseConfiguration(const QString &devicePath,
         }
     }
 
+    bool acknowledged = false;
     if (!sendUserConfigWithOutcome(devicePath, userConfig, errorMessage, context,
-                                   mutationDetails)) {
+                                   mutationDetails, &acknowledged)) {
         return false;
     }
     bool activationRejected = false;
-    if (!activateAcceptedConfig(devicePath, errorMessage, context, mutationDetails,
-                                &config.overlay, &activationRejected) &&
+    if (!activateSentConfig(devicePath, acknowledged, errorMessage, context,
+                            mutationDetails, &config.overlay,
+                            &activationRejected) &&
         !activationRejected) {
         return false;
     }
@@ -1726,13 +1728,23 @@ bool PaseConfigurationClient::applyPaseConfiguration(const QString &devicePath,
             mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
         }
         if (errorMessage) {
-            *errorMessage =
-                readback.error.isEmpty()
-                    ? QObject::tr(
-                          "Could not verify the configuration sent to TRYX")
-                    : QObject::tr(
-                          "Could not verify the configuration sent to TRYX: %1")
-                          .arg(readback.error);
+            if (acknowledged) {
+                *errorMessage =
+                    readback.error.isEmpty()
+                        ? QObject::tr(
+                              "TRYX accepted and activated the configuration, but device readback failed")
+                        : QObject::tr(
+                              "TRYX accepted and activated the configuration, but device readback failed: %1")
+                              .arg(readback.error);
+            } else {
+                *errorMessage =
+                    readback.error.isEmpty()
+                        ? QObject::tr(
+                              "Could not verify the configuration sent to TRYX")
+                        : QObject::tr(
+                              "Could not verify the configuration sent to TRYX: %1")
+                              .arg(readback.error);
+            }
         }
         return false;
     }
@@ -1935,7 +1947,10 @@ void PaseConfigurationClient::restartTurrisPlayback(const QString &devicePath,
 bool PaseConfigurationClient::sendUserConfigWithOutcome(
     const QString &devicePath, const panorama::wire::v1::UserConfiguration &userConfig,
     QString *errorMessage, const OperationContext &context,
-    MutationDetails *mutationDetails) {
+    MutationDetails *mutationDetails, bool *acknowledged) {
+    if (acknowledged) {
+        *acknowledged = false;
+    }
     if (mutationDetails) {
         mutationDetails->stage = QStringLiteral("WritingConfig");
     }
@@ -1957,6 +1972,9 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
                          /*preserveConnectionOnCleanTimeout=*/tolerateSilence,
                          /*acceptHeaderOnlySuccess=*/false, /*fixedTrackId=*/0,
                          ackWindowMs)) {
+        if (acknowledged) {
+            *acknowledged = true;
+        }
         if (mutationDetails) {
             mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
         }
@@ -2026,12 +2044,13 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
     return false;
 }
 
-bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
-                                                     QString *errorMessage,
-                                                     const OperationContext &context,
-                                                     MutationDetails *mutationDetails,
-                                                     const PaseOverlayConfig *overlay,
-                                                     bool *activationRejected) {
+bool PaseConfigurationClient::activateSentConfig(const QString &devicePath,
+                                                 bool acknowledged,
+                                                 QString *errorMessage,
+                                                 const OperationContext &context,
+                                                 MutationDetails *mutationDetails,
+                                                 const PaseOverlayConfig *overlay,
+                                                 bool *activationRejected) {
     if (activationRejected) {
         *activationRejected = false;
     }
@@ -2057,13 +2076,23 @@ bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
             mutationDetails->outcome = MutationOutcome::VerificationFailed;
         }
         if (errorMessage) {
-            *errorMessage =
-                activationError.isEmpty()
-                    ? QObject::tr(
-                          "TRYX rejected overlay activation")
-                    : QObject::tr(
-                          "TRYX rejected overlay activation: %1")
-                          .arg(activationError);
+            if (acknowledged) {
+                *errorMessage =
+                    activationError.isEmpty()
+                        ? QObject::tr(
+                              "TRYX accepted the user configuration but rejected overlay activation")
+                        : QObject::tr(
+                              "TRYX accepted the user configuration but rejected overlay activation: %1")
+                              .arg(activationError);
+            } else {
+                *errorMessage =
+                    activationError.isEmpty()
+                        ? QObject::tr(
+                              "TRYX rejected overlay activation")
+                        : QObject::tr(
+                              "TRYX rejected overlay activation: %1")
+                              .arg(activationError);
+            }
         }
         return false;
     }
@@ -2080,13 +2109,23 @@ bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
     // change. Close the uncertain session and report the partial boundary.
     channel_.closeDevice();
     if (errorMessage) {
-        *errorMessage =
-            activationError.isEmpty()
-                ? QObject::tr(
-                      "TRYX activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
-                : QObject::tr(
-                      "TRYX activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
-                      .arg(activationError);
+        if (acknowledged) {
+            *errorMessage =
+                activationError.isEmpty()
+                    ? QObject::tr(
+                          "TRYX accepted the user configuration, but activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
+                    : QObject::tr(
+                          "TRYX accepted the user configuration, but activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
+                          .arg(activationError);
+        } else {
+            *errorMessage =
+                activationError.isEmpty()
+                    ? QObject::tr(
+                          "TRYX activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
+                    : QObject::tr(
+                          "TRYX activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
+                          .arg(activationError);
+        }
     }
     return false;
 }

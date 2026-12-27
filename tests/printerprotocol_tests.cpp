@@ -2374,6 +2374,10 @@ private slots:
     void stageRunConfigFollowsOfficialLayout();
     void stageSplitApplyWritesDualMedia();
     void stageApplyToleratesUnacknowledgedUserConfig();
+    void panoramaSilentUserConfigNeedsVerification_data();
+    void panoramaSilentUserConfigNeedsVerification();
+    void paseGifThumbnailSkipsBlackOpening_data();
+    void paseGifThumbnailSkipsBlackOpening();
     void stageHardwareCatalogListsEveryEntry_data();
     void stageHardwareCatalogListsEveryEntry();
     void stageHardwareCatalogReachesTheCoordinator_data();
@@ -11335,7 +11339,7 @@ void PrinterProtocolTests::productProfilesExposeExactCapabilities() {
                  PrinterDisplayOrientationModel::RotationFields);
         QCOMPARE(profile->fileTransferTrackId, quint64{0});
         QCOMPARE(profile->readbackConfirmedWriteAckWindowMs, 0);
-        QCOMPARE(profile->userConfigurationAckWindowMs, 0);
+        QCOMPARE(profile->userConfigurationAckWindowMs, 1000);
         QVERIFY(profile->defaultPowerOnMedia.isEmpty());
         QVERIFY(profile->defaultStandbyMedia.isEmpty());
         QVERIFY(profile->mediaUploadSupported);
@@ -15442,6 +15446,243 @@ void PrinterProtocolTests::stageApplyToleratesUnacknowledgedUserConfig() {
     QCOMPARE(applied.media, QStringList{upload});
     QCOMPARE(QString::fromStdString(written.work_config().single_mode_media_file()),
              upload);
+}
+
+// Issue #81: a Panorama can play the requested preset without acknowledging
+// UserConfiguration (200). Apply may succeed only when the readback matches,
+// and no message may claim that the device accepted a silent write.
+void PrinterProtocolTests::panoramaSilentUserConfigNeedsVerification_data() {
+    using Outcome = PrinterProtocol::MutationOutcome;
+    QTest::addColumn<QString>("behaviour");
+    QTest::addColumn<Outcome>("outcome");
+    QTest::addColumn<QString>("stage");
+    QTest::addColumn<QString>("errorPart");
+    QTest::newRow("matching-readback")
+        << QStringLiteral("match") << Outcome::Succeeded
+        << QStringLiteral("VerifyingConfig") << QString();
+    QTest::newRow("late-ack-before-matching-readback")
+        << QStringLiteral("late-ack") << Outcome::Succeeded
+        << QStringLiteral("VerifyingConfig") << QString();
+    QTest::newRow("mismatching-readback")
+        << QStringLiteral("mismatch") << Outcome::VerificationFailed
+        << QStringLiteral("VerifyingConfig")
+        << QStringLiteral("does not match the requested configuration");
+    QTest::newRow("unanswered-readback")
+        << QStringLiteral("no-readback") << Outcome::PartialOrUnknown
+        << QStringLiteral("VerifyingConfig")
+        << QStringLiteral("Could not verify the configuration sent to TRYX");
+    QTest::newRow("rejected-write")
+        << QStringLiteral("reject") << Outcome::Rejected
+        << QStringLiteral("WritingConfig") << QString();
+    QTest::newRow("disconnected-after-write")
+        << QStringLiteral("disconnect") << Outcome::PartialOrUnknown
+        << QStringLiteral("WritingConfig")
+        << QStringLiteral("its outcome was not confirmed");
+    QTest::newRow("disconnected-after-activation")
+        << QStringLiteral("disconnect-activation") << Outcome::PartialOrUnknown
+        << QStringLiteral("ActivatingConfig")
+        << QStringLiteral("TRYX activation failed");
+}
+
+void PrinterProtocolTests::panoramaSilentUserConfigNeedsVerification() {
+    QFETCH(QString, behaviour);
+    QFETCH(PrinterProtocol::MutationOutcome, outcome);
+    QFETCH(QString, stage);
+    QFETCH(QString, errorPart);
+    int sockets[2] = {-1, -1};
+    QString socketError;
+    QVERIFY2(createSocketPair(sockets, &socketError),
+             qPrintable(socketError));
+
+    panorama::wire::v1::UserConfiguration device;
+    auto *work = device.mutable_work_config();
+    work->set_media_mode(panorama::wire::v1::WorkConfiguration::MEDIA_SINGLE);
+    work->set_loop_mode(panorama::wire::v1::WorkConfiguration::LOOP_SINGLE);
+    work->set_single_mode_media_file("default_01.mp4.h264_2240x1080");
+    auto *display = device.mutable_display_config();
+    display->set_backlight_enable(true);
+    display->set_backlight_brightness(80);
+
+    const QString preset = QStringLiteral("default_02.mp4.h264_2240x1080");
+    QString peerError;
+    std::thread peer([&]() {
+        const auto closePeer = qScopeGuard([&]() { ::close(sockets[1]); });
+        QByteArray buffer;
+        const auto next = [&](panorama::wire::v1::Request *request,
+                              panorama::wire::v1::Request::BodyCase body) {
+            if (!readRequest(sockets[1], request, &peerError, kPeerTimeoutMs,
+                             &buffer)) {
+                return false;
+            }
+            if (request->body_case() != body) {
+                peerError = QStringLiteral("unexpected request body %1")
+                                .arg(static_cast<int>(request->body_case()));
+                return false;
+            }
+            return true;
+        };
+        panorama::wire::v1::Request preflight;
+        if (!next(&preflight,
+                  panorama::wire::v1::Request::kUserConfigurationQuery)) {
+            return;
+        }
+        auto current = baseResponse(preflight);
+        *current.mutable_user_configuration() = device;
+        if (!writeResponse(sockets[1], current, &peerError)) {
+            return;
+        }
+        panorama::wire::v1::Request write;
+        if (!next(&write, panorama::wire::v1::Request::kUserConfiguration) ||
+            behaviour == QStringLiteral("disconnect")) {
+            return;
+        }
+        if (behaviour == QStringLiteral("reject")) {
+            auto rejected = baseResponse(write);
+            rejected.mutable_error()->set_code(
+                panorama::wire::v1::ProtocolError::FAILURE);
+            rejected.mutable_error()->set_why("configuration refused");
+            if (writeResponse(sockets[1], rejected, &peerError)) {
+                waitForPeerClosureWithoutPayload(sockets[1], kPeerTimeoutMs,
+                                                 &peerError);
+            }
+            return;
+        }
+        // No answer to the write: the host has to go on by itself.
+        panorama::wire::v1::Request layout;
+        if (!next(&layout, panorama::wire::v1::Request::kOverlayLayout) ||
+            behaviour == QStringLiteral("disconnect-activation")) {
+            return;
+        }
+        panorama::wire::v1::Request readback;
+        if (!next(&readback,
+                  panorama::wire::v1::Request::kUserConfigurationQuery)) {
+            return;
+        }
+        if (behaviour == QStringLiteral("no-readback")) {
+            // Swallow every retry until the host gives up on the session.
+            char ignored[4096];
+            while (::read(sockets[1], ignored, sizeof(ignored)) > 0) {
+            }
+            return;
+        }
+        if (behaviour == QStringLiteral("late-ack")) {
+            auto lateAck = baseResponse(write);
+            lateAck.mutable_acknowledgement();
+            if (!writeResponse(sockets[1], lateAck, &peerError)) {
+                return;
+            }
+        }
+        auto stored = baseResponse(readback);
+        *stored.mutable_user_configuration() =
+            behaviour == QStringLiteral("mismatch") ? device
+                                                    : write.user_configuration();
+        writeResponse(sockets[1], stored, &peerError);
+    });
+
+    const auto panorama = printerProductProfileForId(0x1011);
+    QVERIFY(panorama.has_value());
+    const bool succeeds = outcome == PrinterProtocol::MutationOutcome::Succeeded;
+    // The rows that succeed run with the production transaction timeout: the
+    // silent write must not cost it.
+    auto protocol = std::make_unique<PrinterProtocol>(
+        *panorama, succeeds ? 3000 : 1000);
+    const QString devicePath = QStringLiteral("/dev/usb/lp-panorama-silent-200");
+    protocol->adoptFileDescriptorForTesting(sockets[0], devicePath);
+    PrinterProtocol::PaseApplyConfig config;
+    config.mediaPresent = true;
+    config.screenMode = QStringLiteral("Full Screen");
+    config.playMode = QStringLiteral("Single");
+    config.media = {preset};
+    QString error;
+    PrinterProtocol::MutationDetails mutation;
+    PrinterProtocol::PaseDisplayState applied;
+    QElapsedTimer timer;
+    timer.start();
+    const bool ok = protocol->applyPaseConfiguration(
+        devicePath, config, &error, PrinterProtocol::OperationContext{},
+        &mutation, &applied);
+    const qint64 elapsedMs = timer.elapsed();
+    // Closes the host end, so a peer that is still reading stops.
+    protocol.reset();
+    peer.join();
+
+    QVERIFY2(peerError.isEmpty(), qPrintable(peerError));
+    QVERIFY2(ok == succeeds, qPrintable(error));
+    QCOMPARE(mutation.outcome, outcome);
+    QCOMPARE(mutation.stage, stage);
+    QVERIFY2(error.contains(errorPart), qPrintable(error));
+    QVERIFY2(!error.contains(QStringLiteral("accepted"), Qt::CaseInsensitive),
+             qPrintable(error));
+    if (succeeds) {
+        QVERIFY2(elapsedMs >= 900 && elapsedMs < 2500,
+                 qPrintable(QString::number(elapsedMs)));
+        QCOMPARE(applied.media, QStringList{preset});
+    }
+}
+
+void PrinterProtocolTests::paseGifThumbnailSkipsBlackOpening_data() {
+    QTest::addColumn<QString>("source");
+    QTest::addColumn<bool>("visible");
+    QTest::newRow("black-opening")
+        << QStringLiteral("color=black:s=160x90:r=10:d=0.5[a];"
+                          "color=red:s=160x90:r=10:d=0.5[b];[a][b]concat")
+        << true;
+    QTest::newRow("all-black")
+        << QStringLiteral("color=black:s=160x90:r=10:d=0.5") << false;
+    QTest::newRow("one-frame")
+        << QStringLiteral("color=red:s=160x90:r=10:d=0.1") << true;
+}
+
+// The library thumbnail of a GIF shows its first visible frame (#81). A GIF
+// without one still gets a thumbnail.
+void PrinterProtocolTests::paseGifThumbnailSkipsBlackOpening() {
+    QFETCH(QString, source);
+    QFETCH(bool, visible);
+    const QString ffmpeg =
+        QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    if (ffmpeg.isEmpty() ||
+        QStandardPaths::findExecutable(QStringLiteral("ffprobe")).isEmpty()) {
+        QSKIP("ffmpeg and ffprobe are required for the integration test");
+    }
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+    const QString sourcePath = QDir(temporaryDirectory.path())
+                                   .filePath(QStringLiteral("opening.gif"));
+    QProcess generator;
+    generator.start(ffmpeg, {QStringLiteral("-v"), QStringLiteral("error"),
+                             QStringLiteral("-f"), QStringLiteral("lavfi"),
+                             QStringLiteral("-i"), source, sourcePath});
+    QVERIFY(generator.waitForFinished(20000));
+    QVERIFY2(generator.exitStatus() == QProcess::NormalExit &&
+                 generator.exitCode() == 0,
+             generator.readAllStandardError().constData());
+
+    PrinterMediaPreparer preparer;
+    QSignalSpy preparedSpy(&preparer, &PrinterMediaPreparer::prepared);
+    QSignalSpy failedSpy(&preparer, &PrinterMediaPreparer::failed);
+    TryxRuntimeMediaPreparationProfileV1 profile;
+    profile.target = QStringLiteral("FullFrame");
+    preparer.prepareWithPreparationProfile(
+        QStringLiteral("10111011-1011-4011-8011-101110111011"),
+        QStringLiteral("panorama-endpoint"), sourcePath, QString(), 12,
+        profile, 0x1011);
+    QTRY_VERIFY_WITH_TIMEOUT(preparedSpy.count() + failedSpy.count() > 0,
+                             60000);
+    if (!failedSpy.isEmpty()) {
+        QFAIL(qPrintable(failedSpy.first().at(1).toString()));
+    }
+    const QString outputPath = preparedSpy.first().at(3).toString();
+    const QString thumbnailPath = preparedSpy.first().at(6).toString();
+    const auto releaseArtifacts = qScopeGuard([&]() {
+        preparer.releasePreparedFile(outputPath);
+        preparer.releasePreparedFile(thumbnailPath);
+    });
+    const QImage thumbnail(thumbnailPath);
+    QVERIFY(!thumbnail.isNull());
+    const QColor centre =
+        thumbnail.pixelColor(thumbnail.width() / 2, thumbnail.height() / 2);
+    QVERIFY2(visible ? centre.red() > 150 : centre.red() < 40,
+             qPrintable(centre.name()));
 }
 
 namespace {

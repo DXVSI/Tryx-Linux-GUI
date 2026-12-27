@@ -1278,6 +1278,9 @@ ScrollView {
                                         asynchronous: true
                                     }
                                     Label {
+                                        objectName:
+                                            "mediaPlaceholder-" +
+                                            mediaDelegate.mediaId
                                         anchors.fill: parent
                                         anchors.topMargin: 36
                                         anchors.margins: 4
@@ -1458,6 +1461,8 @@ ScrollView {
                                     }
                                 }
                                 Label {
+                                    objectName:
+                                        "mediaTitle-" + mediaDelegate.mediaId
                                     Layout.fillWidth: true
                                     text: mediaDelegate.presetTitle || mediaDelegate.mediaName
                                     textFormat: Text.PlainText
