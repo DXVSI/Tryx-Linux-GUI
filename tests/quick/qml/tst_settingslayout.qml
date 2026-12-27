@@ -1222,4 +1222,34 @@ TestCase {
             verify(position.x + value.width <= content.width + 1)
         }
     }
+
+    function findLabelWithText(rootItem, expectedText) {
+        if (!rootItem)
+            return null
+        if (rootItem.text === expectedText)
+            return rootItem
+        const children = rootItem.children || []
+        for (let i = 0; i < children.length; ++i) {
+            const found = findLabelWithText(children[i], expectedText)
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function test_legacyConnectedMarksDisplaySessionReady() {
+        runtimeMock.printerClassDevicePresent = false
+        runtimeMock.legacyConnected = true
+        runtimeMock.displaySessionActive = false
+
+        const page = createTemporaryObject(
+            settingsComponent, testCase,
+            {"width": 760, "height": 720})
+        verify(page !== null)
+        wait(0)
+
+        verify(findLabelWithText(page, "Legacy serial / ADB") !== null)
+        verify(findLabelWithText(page, "Ready") !== null)
+        verify(findLabelWithText(page, "Waiting") === null)
+    }
 }

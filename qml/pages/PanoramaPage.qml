@@ -1097,7 +1097,7 @@ ScrollView {
                     PrimaryButton {
                         objectName: "uploadMediaButton"
                         text: qsTr("Upload media…")
-                        enabled: root.runtime.displaySessionActive &&
+                        enabled: root.displaySessionUsable() &&
                                  !root.runtime.operationBusy
                         onClicked: mediaPicker.openPicker()
                     }

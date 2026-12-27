@@ -110,6 +110,18 @@ bool PaseConfigurationClient::bootstrapSession(
                 skippedResponseBytes += payload.size() + 8;
                 continue;
             }
+            // A Pong never answers a bootstrap request, whatever its header: it
+            // belongs to a keepalive Ping, usually the previous session's last.
+            if (response.body_case() == panorama::wire::v1::Response::kPong) {
+                ++skippedFrames;
+                skippedResponseBytes += payload.size() + 8;
+                qInfo().noquote()
+                    << QStringLiteral(
+                           "TRYX session bootstrap dropped a late Pong: expected_body=%1 skipped_frames=%2")
+                           .arg(static_cast<int>(expectedBody))
+                           .arg(skippedFrames);
+                continue;
+            }
             const bool expectedBootstrapHeader = response.has_header() &&
                                                  response.header().version() == 1 &&
                                                  response.header().track_id() == 0 &&
@@ -118,10 +130,7 @@ bool PaseConfigurationClient::bootstrapSession(
                                               response.header().version() == 1 &&
                                               response.header().track_id() != 0 &&
                                               response.header().payload_crc32() == 0;
-            const bool headerlessPong =
-                !response.has_header() &&
-                response.body_case() == panorama::wire::v1::Response::kPong;
-            if (staleTrackedResponse || headerlessPong) {
+            if (staleTrackedResponse) {
                 ++skippedFrames;
                 skippedResponseBytes += payload.size() + 8;
                 continue;

@@ -2760,6 +2760,8 @@ private slots:
     void udbSessionBootstrapWaitsForLateDeviceInfo();
     void udbSessionBootstrapResynchronizesAfterStaleTail();
     void udbSessionBootstrapSkipsStaleTrackedResponse();
+    void udbSessionBootstrapSkipsLateTrackZeroPong();
+    void udbSessionBootstrapRejectsUnexpectedTrackZeroBody();
     void udbSessionBootstrapSkipsUnsolicitedNotifications();
     void udbSessionBootstrapRejectsUnboundedStaleResponses();
     void udbSessionDeviceInfoReadinessTimeoutSendsOnce();
@@ -45052,6 +45054,114 @@ void PrinterProtocolTests::udbSessionBootstrapSkipsStaleTrackedResponse() {
              QStringLiteral("stale-skipped-firmware"));
     QCOMPARE(result.deviceInfo.serialNumber,
              QStringLiteral("stale-skipped-serial"));
+    QVERIFY2(peerError.isEmpty(), qPrintable(peerError));
+}
+
+// The answer to the previous session's last Ping carries the same track-zero
+// header as a bootstrap answer; only its body tells them apart.
+void PrinterProtocolTests::udbSessionBootstrapSkipsLateTrackZeroPong() {
+    int sockets[2] = {-1, -1};
+    QString socketError;
+    QVERIFY2(createSocketPair(sockets, &socketError), qPrintable(socketError));
+
+    QString peerError;
+    std::thread peer([&]() {
+        const auto respond = [&](auto expectedBody, bool latePong,
+                                 auto populateResponse) {
+            panorama::wire::v1::Request request;
+            if (!readRequest(sockets[1], &request, &peerError) ||
+                request.body_case() != expectedBody) {
+                if (peerError.isEmpty()) {
+                    peerError = QStringLiteral(
+                        "late-Pong bootstrap sequence was incomplete");
+                }
+                return false;
+            }
+            if (latePong) {
+                auto pong = baseResponse(request);
+                pong.mutable_pong()->set_payload("late");
+                if (!writeResponse(sockets[1], pong, &peerError)) {
+                    return false;
+                }
+            }
+            auto response = baseResponse(request);
+            populateResponse(&response);
+            return writeResponse(sockets[1], response, &peerError);
+        };
+
+        if (!respond(
+                panorama::wire::v1::Request::kDeviceInformationQuery, true,
+                [](panorama::wire::v1::Response *response) {
+                    auto *deviceInfo = response->mutable_device_information();
+                    deviceInfo->set_product_name("PANORAMA SE");
+                    deviceInfo->set_firmware_version("late-pong-firmware");
+                    deviceInfo->set_serial_number("late-pong-serial");
+                }) ||
+            !respond(
+                panorama::wire::v1::Request::kSystemConfigurationQuery, true,
+                [](panorama::wire::v1::Response *response) {
+                    response->mutable_system_configuration();
+                }) ||
+            !respond(
+                panorama::wire::v1::Request::kDeviceAuthenticationQuery, true,
+                [](panorama::wire::v1::Response *response) {
+                    response->mutable_device_authentication()->set_auth("ok");
+                }) ||
+            !respond(
+                panorama::wire::v1::Request::kOverlayLayout, false,
+                [](panorama::wire::v1::Response *response) {
+                    response->mutable_acknowledgement();
+                })) {
+            return;
+        }
+    });
+
+    PrinterProtocol protocol(500);
+    protocol.adoptFileDescriptorForTesting(
+        sockets[0], QStringLiteral("test-endpoint"));
+    const PrinterProtocol::Result result = protocol.startDisplaySession(
+        QStringLiteral("test-endpoint"), {});
+
+    peer.join();
+    ::close(sockets[1]);
+
+    QVERIFY2(result.success, qPrintable(result.error));
+    QCOMPARE(result.deviceInfo.firmwareVersion,
+             QStringLiteral("late-pong-firmware"));
+    QCOMPARE(result.deviceInfo.serialNumber,
+             QStringLiteral("late-pong-serial"));
+    QVERIFY2(peerError.isEmpty(), qPrintable(peerError));
+}
+
+void PrinterProtocolTests::udbSessionBootstrapRejectsUnexpectedTrackZeroBody() {
+    int sockets[2] = {-1, -1};
+    QString socketError;
+    QVERIFY2(createSocketPair(sockets, &socketError), qPrintable(socketError));
+
+    QString peerError;
+    std::thread peer([&]() {
+        panorama::wire::v1::Request request;
+        if (!readRequest(sockets[1], &request, &peerError)) {
+            return;
+        }
+        auto wrongBody = baseResponse(request);
+        wrongBody.mutable_media_catalog();
+        writeResponse(sockets[1], wrongBody, &peerError);
+    });
+
+    PrinterProtocol protocol(500);
+    protocol.adoptFileDescriptorForTesting(
+        sockets[0], QStringLiteral("test-endpoint"));
+    const PrinterProtocol::Result result = protocol.startDisplaySession(
+        QStringLiteral("test-endpoint"), {});
+
+    peer.join();
+    ::close(sockets[1]);
+
+    QVERIFY(!result.success);
+    QVERIFY2(result.error.contains(
+                 QStringLiteral("does not match expected body")),
+             qPrintable(result.error));
     QVERIFY2(peerError.isEmpty(), qPrintable(peerError));
 }
 

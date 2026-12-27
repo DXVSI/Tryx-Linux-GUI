@@ -17,6 +17,7 @@ TestCase {
         id: runtimeMock
 
         property bool displaySessionActive: true
+        property bool legacyConnected: false
         property string deviceModel: "PANORAMA SE"
         property string connectionStatus: "Ready"
         property string currentScreenMode: "Full Screen"

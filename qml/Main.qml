@@ -260,7 +260,8 @@ ApplicationWindow {
                     Layout.preferredWidth: 8
                     Layout.preferredHeight: 8
                     radius: 4
-                    color: window.runtime.displaySessionActive
+                    color: (window.runtime.displaySessionActive ||
+                            window.runtime.legacyConnected)
                            ? "#66d18f" : "#efb85f"
                 }
 
@@ -392,10 +393,12 @@ ApplicationWindow {
 
                             Label {
                                 Layout.fillWidth: true
-                                text: window.runtime.displaySessionActive
+                                text: (window.runtime.displaySessionActive ||
+                                       window.runtime.legacyConnected)
                                       ? qsTr("Ready")
                                       : qsTr("Waiting for device")
-                                color: window.runtime.displaySessionActive
+                                color: (window.runtime.displaySessionActive ||
+                                        window.runtime.legacyConnected)
                                        ? "#66d18f" : "#efb85f"
                                 elide: Text.ElideRight
                             }
