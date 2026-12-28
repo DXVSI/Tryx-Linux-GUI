@@ -15684,7 +15684,12 @@ void PrinterProtocolTests::panoramaSilentUserConfigNeedsVerification() {
         *stored.mutable_user_configuration() =
             behaviour == QStringLiteral("mismatch") ? device
                                                     : write.user_configuration();
-        writeResponse(sockets[1], stored, &peerError);
+        // Keep the reply readable until the host closes. An immediate close
+        // can deliver POLLHUP alongside POLLIN and simulate a disconnect.
+        if (writeResponse(sockets[1], stored, &peerError)) {
+            waitForPeerClosureWithoutPayload(sockets[1], kPeerTimeoutMs,
+                                             &peerError);
+        }
     });
 
     const auto panorama = printerProductProfileForId(0x1011);
