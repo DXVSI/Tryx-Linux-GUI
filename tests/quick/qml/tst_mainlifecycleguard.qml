@@ -457,6 +457,7 @@ TestCase {
     function resetMocks() {
         runtimeMock.displayStateValid = true
         runtimeMock.displaySessionActive = true
+        runtimeMock.legacyConnected = false
         runtimeMock.operationBusy = false
         runtimeMock.displayDeviceIdentity = "device-a"
         runtimeMock.currentScreenMode = "Full Screen"
@@ -532,6 +533,28 @@ TestCase {
         guard.discard()
         tryCompare(main, "currentPage", 2)
         verify(!page.hasUnsavedChanges)
+    }
+
+    function test_sessionStatusFollowsLegacyConnection() {
+        const main = createMainWindow()
+        const indicator = findChild(main, "headerSessionIndicator")
+        const status = findChild(main, "sidebarSessionStatus")
+        verify(indicator !== null)
+        verify(status !== null)
+
+        const verifyStatus = ready => {
+            compare(status.text, ready ? "Ready" : "Waiting for device")
+            compare(status.color, ready ? "#66d18f" : "#efb85f")
+            compare(indicator.color, ready ? "#66d18f" : "#efb85f")
+        }
+
+        verifyStatus(true)
+        runtimeMock.displaySessionActive = false
+        verifyStatus(false)
+        runtimeMock.legacyConnected = true
+        verifyStatus(true)
+        runtimeMock.legacyConnected = false
+        verifyStatus(false)
     }
 
     function test_dashboardSamplingFollowsVisibleHomePage() {

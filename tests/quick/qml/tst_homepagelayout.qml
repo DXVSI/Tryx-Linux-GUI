@@ -91,6 +91,32 @@ TestCase {
 
     function init() {
         runtimeMock.deviceModel = "PANORAMA SE"
+        runtimeMock.displaySessionActive = true
+        runtimeMock.legacyConnected = false
+    }
+
+    function test_sessionIndicatorFollowsLegacyConnection() {
+        const page = createTemporaryObject(
+            homeComponent, testCase,
+            {"width": 900, "height": 800})
+        verify(page !== null)
+        const indicator = findChild(page, "dashboardSessionIndicator")
+        const status = findChild(page, "dashboardConnectionStatus")
+        verify(indicator !== null)
+        verify(status !== null)
+
+        const verifyIndicator = ready => {
+            compare(indicator.color, ready ? "#66d18f" : "#efb85f")
+            compare(status.color, ready ? "#bceccc" : "#efcf94")
+        }
+
+        verifyIndicator(true)
+        runtimeMock.displaySessionActive = false
+        verifyIndicator(false)
+        runtimeMock.legacyConnected = true
+        verifyIndicator(true)
+        runtimeMock.legacyConnected = false
+        verifyIndicator(false)
     }
 
     function test_deviceModelFollowsRuntime_data() {
