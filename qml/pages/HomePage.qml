@@ -176,6 +176,7 @@ ScrollView {
                         spacing: 8
 
                         Rectangle {
+                            objectName: "dashboardSessionIndicator"
                             Layout.preferredWidth: 9
                             Layout.preferredHeight: 9
                             radius: 5
@@ -185,6 +186,7 @@ ScrollView {
                         }
 
                         Label {
+                            objectName: "dashboardConnectionStatus"
                             text: root.runtime.connectionStatus
                             color: (root.runtime.displaySessionActive ||
                                     root.runtime.legacyConnected)
