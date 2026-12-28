@@ -257,6 +257,7 @@ ApplicationWindow {
                 }
 
                 Rectangle {
+                    objectName: "headerSessionIndicator"
                     Layout.preferredWidth: 8
                     Layout.preferredHeight: 8
                     radius: 4
@@ -392,6 +393,7 @@ ApplicationWindow {
                             }
 
                             Label {
+                                objectName: "sidebarSessionStatus"
                                 Layout.fillWidth: true
                                 text: (window.runtime.displaySessionActive ||
                                        window.runtime.legacyConnected)
