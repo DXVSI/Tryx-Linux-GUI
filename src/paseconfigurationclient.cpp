@@ -1947,7 +1947,7 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
     panorama::wire::v1::Response response;
     PrinterTransactionChannel::TransactionOutcome outcome =
         PrinterTransactionChannel::TransactionOutcome::NotSent;
-    // Turris and the STAGE store the configuration without acknowledging it
+    // Turris, STAGE and HOLO store the configuration without acknowledging it
     // within the transaction window; keep the transport on a clean timeout
     // and let the readback confirm the write. An acknowledgement that comes
     // later carries this request's track id and is skipped by the readback.
