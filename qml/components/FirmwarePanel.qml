@@ -270,7 +270,9 @@ Frame {
                     Layout.fillWidth: true
                     text: root.controller.errorMessage.length > 0
                           ? root.controller.errorMessage
-                          : root.controller.status
+                          : root.controller.status === "Select and validate a local firmware ZIP"
+                            ? qsTranslate("FirmwareBridge", "Select and validate a local firmware ZIP")
+                            : root.controller.status
                     color: root.controller.errorMessage.length > 0
                            ? "#ef6b73" : "#9ca4ac"
                     wrapMode: Text.WordWrap

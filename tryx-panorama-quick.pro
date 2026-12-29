@@ -16,7 +16,7 @@ DEFINES += TRYX_APP_VERSION=\\\"$$VERSION\\\"
 INCLUDEPATH += $$PWD/src $$PWD/src/quick
 INCLUDEPATH += $$PWD/include
 
-TRANSLATIONS += translations/tryx-panorama_ru.ts
+TRANSLATIONS += translations/tryx-panorama_ru.ts translations/tryx-panorama_zh_CN.ts
 LRELEASE_DIR = build/quick/i18n
 
 DESTDIR = $$PWD/build/quick

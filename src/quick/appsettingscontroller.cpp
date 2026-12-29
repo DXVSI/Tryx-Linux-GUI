@@ -266,6 +266,7 @@ bool AppSettingsController::isSupportedLanguage(
     const QString &code) {
     return code == QStringLiteral("en") ||
            code == QStringLiteral("ru") ||
+           code == QStringLiteral("zh") ||
            code == QStringLiteral("system");
 }
 

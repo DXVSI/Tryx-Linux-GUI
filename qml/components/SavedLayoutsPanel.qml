@@ -333,75 +333,78 @@ GroupBox {
         }
     }
 
-    Dialog {
-        id: overwriteDialog
-
-        objectName: "savedLayoutOverwriteDialog"
+    component LayoutConfirmation: Dialog {
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
-        title: qsTr("Overwrite saved layout?")
+        // Retranslating a wrapped prompt must not resize its own dialog.
+        implicitWidth: Math.max(468, font.pixelSize * 28,
+                                Math.ceil(implicitHeaderWidth))
+        implicitHeight: Math.max(232, font.pixelSize * 15)
+        width: parent ? Math.min(implicitWidth, Math.max(0, parent.width - 32))
+                      : implicitWidth
         standardButtons: Dialog.Ok | Dialog.Cancel
+        // Qt creates standard button text once. Recreate the buttons with
+        // the current translator when reopening after a language change.
+        onAboutToShow: {
+            const buttons = standardButtons
+            standardButtons = Dialog.NoButton
+            standardButtons = buttons
+        }
         closePolicy: Popup.CloseOnEscape
+    }
+
+    LayoutConfirmation {
+        id: overwriteDialog
+
+        objectName: "savedLayoutOverwriteDialog"
+        title: qsTr("Overwrite saved layout?")
         onAccepted: panel.confirmOverwrite()
         onClosed: {
             panel.clearPendingConfirmation()
             panel.restoreFocus()
         }
 
-        Label {
+        contentItem: Label {
             objectName: "savedLayoutOverwritePrompt"
-            width: Math.min(420, implicitWidth)
             text: qsTr("A layout with this name already exists. Replace its saved state?")
             wrapMode: Text.WordWrap
             Accessible.name: text
         }
     }
 
-    Dialog {
+    LayoutConfirmation {
         id: replaceDraftDialog
 
         objectName: "savedLayoutReplaceDraftDialog"
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
         title: qsTr("Replace current draft?")
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        closePolicy: Popup.CloseOnEscape
         onAccepted: panel.confirmLoad()
         onClosed: {
             panel.clearPendingConfirmation()
             panel.restoreFocus()
         }
 
-        Label {
+        contentItem: Label {
             objectName: "savedLayoutReplaceDraftPrompt"
-            width: Math.min(420, implicitWidth)
             text: qsTr("The current display draft has unsaved changes. Replace it with the selected layout?")
             wrapMode: Text.WordWrap
             Accessible.name: text
         }
     }
 
-    Dialog {
+    LayoutConfirmation {
         id: deleteDialog
 
         objectName: "savedLayoutDeleteDialog"
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
         title: qsTr("Delete saved layout?")
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        closePolicy: Popup.CloseOnEscape
         onAccepted: panel.confirmDelete()
         onClosed: {
             panel.clearPendingConfirmation()
             panel.restoreFocus()
         }
 
-        Label {
+        contentItem: Label {
             objectName: "savedLayoutDeletePrompt"
-            width: Math.min(420, implicitWidth)
             text: qsTr("This removes only the saved layout. Media on the display is not deleted.")
             wrapMode: Text.WordWrap
             Accessible.name: text

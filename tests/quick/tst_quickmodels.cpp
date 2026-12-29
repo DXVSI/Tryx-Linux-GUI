@@ -7037,6 +7037,18 @@ void QuickClientTests::
     QCOMPARE(saved->pase_overlay_lease_mode,
              config.pase_overlay_lease_mode);
 
+    {
+        AppSettingsController settings(true);
+        settings.setLanguage(QStringLiteral("zh"));
+        QVERIFY(settings.errorMessage().isEmpty());
+        AppSettingsController reopened(true);
+        QCOMPARE(reopened.language(), QStringLiteral("zh"));
+        QCOMPARE(reopened.keepaliveInterval(), 41);
+        QVERIFY(reopened.hideToTrayOnClose());
+        reopened.setLanguage(QStringLiteral("system"));
+        QCOMPARE(AppSettingsController(true).language(), QStringLiteral("system"));
+    }
+
     if (hadConfigHome) {
         qputenv("XDG_CONFIG_HOME", previousConfigHome);
     } else {

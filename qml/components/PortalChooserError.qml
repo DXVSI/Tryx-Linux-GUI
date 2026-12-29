@@ -16,7 +16,10 @@ Dialog {
     title: qsTr("System file chooser")
     modal: true
     focus: true
-    standardButtons: pending ? Dialog.Cancel : Dialog.Ok
+    onAboutToShow: {
+        standardButtons = Dialog.NoButton
+        standardButtons = Qt.binding(() => root.pending ? Dialog.Cancel : Dialog.Ok)
+    }
     onPendingChanged: {
         if (pending) {
             message = qsTr("Complete the selection in the system file chooser, or cancel here.")

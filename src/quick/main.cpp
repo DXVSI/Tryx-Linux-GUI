@@ -19,6 +19,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QLibraryInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLocale>
@@ -54,24 +55,55 @@ QString configuredLanguage() {
         : QStringLiteral("en");
 }
 
+QLocale applicationLocale(const QStringList &preferences) {
+    bool sawTraditionalChinese = false;
+    for (const QString &tag : preferences) {
+        const QLocale candidate(tag);
+        // English is provided by the source text, so it has no .qm file.
+        if (candidate.language() == QLocale::English ||
+            candidate.language() == QLocale::Russian) {
+            return candidate;
+        }
+        if (candidate.language() != QLocale::Chinese) {
+            continue;
+        }
+        // Qt can append a bare zh fallback for zh-Hant. A later explicit
+        // zh-Hans preference (including zh-SG) is still eligible.
+        if (candidate.script() == QLocale::TraditionalHanScript) {
+            sawTraditionalChinese = true;
+        } else if (candidate.script() == QLocale::SimplifiedHanScript &&
+                   !(sawTraditionalChinese &&
+                     tag.compare(QStringLiteral("zh"), Qt::CaseInsensitive) == 0)) {
+            return QLocale(QLocale::Chinese, QLocale::China);
+        }
+    }
+    return QLocale(QLocale::English);
+}
+
 void applyLanguage(QCoreApplication &app, QTranslator &translator,
-                   const QString &language) {
+                   QTranslator &controls, const QString &language) {
+    app.removeTranslator(&controls);
     app.removeTranslator(&translator);
-    if (language == QStringLiteral("en")) {
-        return;
-    }
-    const QLocale locale =
+    const QLocale catalogLocale = applicationLocale(
         language == QStringLiteral("system")
-        ? QLocale::system()
-        : QLocale(language);
-    if (locale.language() == QLocale::English) {
+            ? QLocale::system().uiLanguages()
+            : QStringList{language});
+    if (catalogLocale.language() == QLocale::English) {
         return;
     }
-    if (translator.load(
-            locale, QStringLiteral("tryx-panorama"),
+    if (!translator.load(
+            catalogLocale, QStringLiteral("tryx-panorama"),
             QStringLiteral("_"), QStringLiteral(":/i18n"))) {
-        app.installTranslator(&translator);
+        return;
     }
+    // Standard dialog buttons come from Qt, when its translations are installed.
+    if (catalogLocale.language() == QLocale::Chinese &&
+        controls.load(catalogLocale, QStringLiteral("qtbase"),
+                      QStringLiteral("_"),
+                      QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+        app.installTranslator(&controls);
+    }
+    app.installTranslator(&translator);
 }
 
 bool rawArgumentPresent(int argc, char *argv[],
@@ -141,7 +173,8 @@ int main(int argc, char *argv[]) {
         hasArgument(arguments, QStringLiteral("--autostart"));
 
     QTranslator translator;
-    applyLanguage(app, translator, configuredLanguage());
+    QTranslator controls;
+    applyLanguage(app, translator, controls, configuredLanguage());
 
     const QString instanceSocketPath =
         quickbootstrap::instanceSocketPath();
@@ -264,11 +297,11 @@ int main(int argc, char *argv[]) {
     QObject::connect(
         &settings, &AppSettingsController::languageChanged,
         &engine,
-        [&app, &translator, &settings, &engine, &runtime, &firmware,
+        [&app, &translator, &controls, &settings, &engine, &runtime, &firmware,
          &supportBundle, &cacheManagement,
          &updateTrayPresentation]() {
             applyLanguage(
-                app, translator, settings.language());
+                app, translator, controls, settings.language());
             engine.retranslate();
             runtime.retranslate();
             firmware.retranslate();
@@ -322,6 +355,12 @@ int main(int argc, char *argv[]) {
     engine.load(entry);
     if (engine.rootObjects().isEmpty()) {
         return 2;
+    }
+    // QQmlApplicationEngine loads the system Qt translator during load().
+    // Give the selected controls catalog precedence over the system locale.
+    if (app.removeTranslator(&controls)) {
+        app.installTranslator(&controls);
+        engine.retranslate();
     }
     auto *rootWindow =
         qobject_cast<QWindow *>(engine.rootObjects().constFirst());

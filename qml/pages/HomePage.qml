@@ -198,11 +198,25 @@ ScrollView {
 
                     Label {
                         Layout.fillWidth: true
+                        objectName: "dashboardPlaybackSummary"
+                        // Translate the labels without altering protocol values.
+                        readonly property string layoutLabel: {
+                            switch (root.runtime.currentScreenMode) {
+                            case "Full Screen": return qsTranslate("PanoramaPage", "Full screen")
+                            case "Screen Splitting": return qsTranslate("PanoramaPage", "Split screen")
+                            default: return root.runtime.currentScreenMode || qsTr("Unknown")
+                            }
+                        }
+                        readonly property string playbackLabel: {
+                            switch (root.runtime.currentPlayMode) {
+                            case "Single": return qsTranslate("PanoramaPage", "Single")
+                            case "Loop": return qsTranslate("PanoramaPage", "Loop")
+                            case "Shuffle": return qsTranslate("PanoramaPage", "Shuffle")
+                            default: return root.runtime.currentPlayMode || qsTr("Unknown")
+                            }
+                        }
                         text: qsTr("Layout: %1 · Playback: %2")
-                              .arg(root.runtime.currentScreenMode ||
-                                   qsTr("Unknown"))
-                              .arg(root.runtime.currentPlayMode ||
-                                   qsTr("Unknown"))
+                              .arg(layoutLabel).arg(playbackLabel)
                         color: "#9ca4ac"
                         elide: Text.ElideRight
                     }

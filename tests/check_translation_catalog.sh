@@ -3,6 +3,8 @@ set -eu
 
 project_root=$(unset CDPATH; cd -- "$(dirname -- "$0")/.." && pwd)
 catalog="$project_root/translations/tryx-panorama_ru.ts"
+quick_project="$project_root/tryx-panorama-quick.pro"
+runtime_project="$project_root/tryx-panorama.pro"
 
 translation_source_validator='
 BEGIN { $failed = 0 }
@@ -223,12 +225,11 @@ release_catalog() {
 verify_current_qm() {
     current_qm=$1
     current_prefix=$2
+    shift 2
     "$lconvert" -i "$current_qm" -of ts \
         -o "$current_prefix.ts" > "$current_prefix.log" 2>&1 || return 1
     [ ! -s "$current_prefix.log" ] || return 1
-    "$lupdate" \
-        "$project_root/tryx-panorama.pro" \
-        "$project_root/tryx-panorama-quick.pro" \
+    "$lupdate" "$@" \
         -locations none -no-obsolete -silent \
         -ts "$current_prefix.ts" || return 1
     verify_finished_only_catalog "$current_prefix.ts" "$current_prefix-guard"
@@ -237,21 +238,28 @@ verify_current_qm() {
 verify_catalog() {
     source_catalog=$1
     output_prefix=$2
+    shift 2
 
     release_catalog "$source_catalog" "$output_prefix.qm" || return 1
     "$lconvert" -i "$output_prefix.qm" -o "$output_prefix-active.ts" ||
         return 1
-    "$lupdate" \
-        "$project_root/tryx-panorama.pro" \
-        "$project_root/tryx-panorama-quick.pro" \
+    "$lupdate" "$@" \
         -locations none -no-obsolete -silent \
         -ts "$output_prefix-active.ts" || return 1
     release_catalog "$output_prefix-active.ts" "$output_prefix-current.qm" ||
         return 1
-    verify_current_qm "$output_prefix-current.qm" "$output_prefix-final"
+    verify_current_qm "$output_prefix-current.qm" "$output_prefix-final" "$@"
 }
 
-if ! verify_catalog "$catalog" "$temp_dir/tracked"; then
+# The Russian catalog also covers the runtime. Simplified Chinese is GUI-only.
+if ! verify_catalog "$project_root/translations/tryx-panorama_zh_CN.ts" \
+    "$temp_dir/zh_CN" "$quick_project"; then
+    echo "Simplified Chinese catalog is missing a finished GUI translation" >&2
+    exit 1
+fi
+
+if ! verify_catalog "$catalog" "$temp_dir/tracked" \
+    "$runtime_project" "$quick_project"; then
     echo "translation catalog does not contain a finished translation for every current source tuple" >&2
     exit 1
 fi
@@ -271,7 +279,7 @@ awk '
 
 if verify_catalog \
     "$temp_dir/vanished-current.ts" \
-    "$temp_dir/vanished-current" >/dev/null 2>&1; then
+    "$temp_dir/vanished-current" "$runtime_project" "$quick_project" >/dev/null 2>&1; then
     echo "translation completeness checker accepted a current vanished tuple" >&2
     exit 1
 fi
@@ -295,7 +303,7 @@ awk '
 
 if verify_catalog \
     "$temp_dir/missing-current.ts" \
-    "$temp_dir/missing-current" >/dev/null 2>&1; then
+    "$temp_dir/missing-current" "$runtime_project" "$quick_project" >/dev/null 2>&1; then
     echo "translation completeness checker accepted a missing current tuple" >&2
     exit 1
 fi
@@ -303,7 +311,7 @@ fi
 dd if="$temp_dir/tracked-current.qm" of="$temp_dir/truncated-final.qm" \
     bs=16 count=1 2>/dev/null
 if verify_current_qm "$temp_dir/truncated-final.qm" \
-        "$temp_dir/truncated-final" >/dev/null 2>&1; then
+        "$temp_dir/truncated-final" "$runtime_project" "$quick_project" >/dev/null 2>&1; then
     echo "translation completeness checker accepted a truncated final QM" >&2
     exit 1
 fi
