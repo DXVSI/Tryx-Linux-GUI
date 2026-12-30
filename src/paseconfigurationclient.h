@@ -105,13 +105,16 @@ public:
     sendUserConfigWithOutcome(const QString &devicePath,
                               const panorama::wire::v1::UserConfiguration &userConfig,
                               QString *errorMessage, const OperationContext &context,
-                              MutationDetails *mutationDetails = nullptr);
+                              MutationDetails *mutationDetails = nullptr,
+                              bool *acknowledged = nullptr);
 
-    bool activateAcceptedConfig(const QString &devicePath, QString *errorMessage,
-                                const OperationContext &context,
-                                MutationDetails *mutationDetails = nullptr,
-                                const PaseOverlayConfig *overlay = nullptr,
-                                bool *activationRejected = nullptr);
+    // acknowledged: the device answered the UserConfiguration write. It only
+    // selects the error text; a silent write is never reported as accepted.
+    bool activateSentConfig(const QString &devicePath, bool acknowledged,
+                            QString *errorMessage, const OperationContext &context,
+                            MutationDetails *mutationDetails = nullptr,
+                            const PaseOverlayConfig *overlay = nullptr,
+                            bool *activationRejected = nullptr);
 
     bool sendRunConfigTrigger(const QString &devicePath, QString *errorMessage,
                               const OperationContext &context,

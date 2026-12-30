@@ -38,3 +38,4 @@ QString tryxMediaTransformFfmpegFilter(
     const TryxRuntimeMediaTransform &transform,
     int targetWidth = kTryxMediaTargetWidth,
     int targetHeight = kTryxMediaTargetHeight);
+QString tryxGifPreviewFrameFilter();
