@@ -122,10 +122,11 @@ udevadm verify --resolve-names=never \
 
 %changelog
 * Thu Dec 31 2026 DXVSI <DXVSI@users.noreply.github.com> - 2.6.3-1
-- On the Panorama family and the HOLO 360, keep the session when the display does not acknowledge a new configuration: Apply waits one second, then confirms the write by reading the configuration back, as it already does for the STAGE ARGB 360, instead of closing the session.
-- Skip black opening frames in the GIF editor preview and the media library thumbnail.
+- On the Panorama family and the HOLO 360, keep the session when the display does not acknowledge a new configuration: Apply waits one second, then confirms the write by reading the configuration back, as it already does for the STAGE ARGB 360, instead of closing the session. Two users tested this change on their HOLO 360 displays with patched 2.6.2 builds; the maintainer has no HOLO 360. It was not tested on a Panorama display and is not proven to fix the black screen reported in issue 81.
+- When Apply fails after a write that the display did not acknowledge, no longer say that the display accepted the settings. This also applies to the STAGE ARGB 360 and the Turris 620.
+- Skip black opening frames in the GIF editor preview and the media library thumbnail; the first frame is still used when the first 90 frames are all black.
 - Show the names of device presets in the media library, with a hint that they can be viewed on the device after Apply.
-- On a legacy serial or ADB connection, show the display session as Ready and enable media upload.
+- On a legacy serial or ADB connection, show the display session as Ready in the sidebar and Settings, turn the Home indicator green, and enable media upload.
 - Drop a late answer to the previous session's ping while a new session starts, instead of asking for a physical reconnect.
 - On a legacy cm01 display, send the memory load and a whole-number GPU temperature, and read decimal metric values the same way in every locale.
 

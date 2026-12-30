@@ -259,18 +259,25 @@ window is shown. This switch never changes the background runtime service.
 - On Panorama displays and the HOLO 360, Apply no longer drops the session when
   the display does not acknowledge the new settings. The app waits one second,
   then succeeds only if the settings read back from the display match, as it
-  already does on the STAGE ARGB 360. Two users confirmed this on a HOLO 360
-  (#85). On a Panorama it is not tested on hardware, and it is not proven to fix
-  the black screen reported in #81.
-- The GIF preview and the library thumbnail skip black opening frames (#81).
+  already does on the STAGE ARGB 360. Two users tested this change on their HOLO
+  360 displays with patched 2.6.2 builds (#85); the maintainer has no HOLO 360.
+  It was not tested on a Panorama display and is not proven to fix the black
+  screen reported in #81.
+- When Apply fails after a write that the display did not acknowledge, the error
+  no longer says that the display accepted the settings. This also applies to
+  the STAGE ARGB 360 and the Turris 620 (#83).
+- The GIF preview and the library thumbnail skip black opening frames. If the
+  first 90 frames are all black, they show the first one (#81).
 - Device presets show their names and the hint "Apply to view on device",
   because the display provides no preview pictures for them (#81).
-- On a legacy serial or ADB connection, the sidebar, Home and Settings show the
-  session as Ready, and media upload is enabled (#79).
-- A session started soon after the previous one no longer fails on a late answer
-  to the old session's ping and asks for a physical reconnect (#82).
-- On legacy `cm01` displays, the memory load is sent instead of 0, and a decimal
-  GPU temperature is sent as a whole number (#78).
+- On a legacy serial or ADB connection, the sidebar and Settings show the session
+  as Ready, the Home indicator is green, and media upload is enabled (#79).
+- When a session starts soon after the previous one, a late answer to the old
+  session's ping is skipped. Before, it stopped the start with a request for a
+  physical reconnect (#82).
+- On legacy `cm01` displays, the memory load is sent instead of 0, a decimal GPU
+  temperature is sent as a whole number, and decimal metric values are read the
+  same way in every locale (#78).
 
 ## What's new in 2.6.2
 
