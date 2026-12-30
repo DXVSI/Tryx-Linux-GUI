@@ -254,6 +254,24 @@ XDG Autostart entry for the GUI. Login start hides the initial window only when
 Hide to tray is selected and a tray host is actually available; otherwise the
 window is shown. This switch never changes the background runtime service.
 
+## What's new in 2.6.3
+
+- On Panorama displays and the HOLO 360, Apply no longer drops the session when
+  the display does not acknowledge the new settings. The app waits one second,
+  then succeeds only if the settings read back from the display match, as it
+  already does on the STAGE ARGB 360. Two users confirmed this on a HOLO 360
+  (#85). On a Panorama it is not tested on hardware, and it is not proven to fix
+  the black screen reported in #81.
+- The GIF preview and the library thumbnail skip black opening frames (#81).
+- Device presets show their names and the hint "Apply to view on device",
+  because the display provides no preview pictures for them (#81).
+- On a legacy serial or ADB connection, the sidebar, Home and Settings show the
+  session as Ready, and media upload is enabled (#79).
+- A session started soon after the previous one no longer fails on a late answer
+  to the old session's ping and asks for a physical reconnect (#82).
+- On legacy `cm01` displays, the memory load is sent instead of 0, and a decimal
+  GPU temperature is sent as a whole number (#78).
+
 ## What's new in 2.6.2
 
 - The Arch package carries its own protobuf and abseil-cpp inside the runtime,
@@ -641,7 +659,7 @@ runtime remote, and a working USB portal backend are required. Stop any other
 TRYX runtime before starting this build.
 
 ```fish
-flatpak install --user ./tryx-panorama-manager-2.6.2-experimental-x86_64.flatpak
+flatpak install --user ./tryx-panorama-manager-2.6.3-experimental-x86_64.flatpak
 flatpak run io.github.dxvsi.tryx_panorama_manager//experimental
 ```
 
@@ -675,16 +693,16 @@ Install a downloaded package with the package manager for your distribution:
 # Fedora. Enable RPM Fusion Free first because media conversion requires the
 # full ffmpeg package with the libx264 encoder.
 set tryx_fedora_release (rpm -E %fedora)
-sudo dnf install --allowerasing ./tryx-panorama-manager-2.6.2-1.fc$tryx_fedora_release.x86_64.rpm
+sudo dnf install --allowerasing ./tryx-panorama-manager-2.6.3-1.fc$tryx_fedora_release.x86_64.rpm
 
 # Ubuntu 24.04 or Linux Mint 22
-sudo apt install ./tryx-panorama-manager_2.6.2-1_amd64.deb
+sudo apt install ./tryx-panorama-manager_2.6.3-1_amd64.deb
 
 # Ubuntu 26.04
-sudo apt install ./tryx-panorama-manager_2.6.2-1_ubuntu26.04_amd64.deb
+sudo apt install ./tryx-panorama-manager_2.6.3-1_ubuntu26.04_amd64.deb
 
 # Arch Linux
-sudo pacman -U ./tryx-panorama-manager-2.6.2-1-x86_64.pkg.tar.zst
+sudo pacman -U ./tryx-panorama-manager-2.6.3-1-x86_64.pkg.tar.zst
 ```
 
 These commands use the distribution package manager to resolve and download

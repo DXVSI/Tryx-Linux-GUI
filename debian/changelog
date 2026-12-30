@@ -1,3 +1,14 @@
+tryx-panorama-manager (2.6.3-1) noble; urgency=medium
+
+  * On the Panorama family and the HOLO 360, keep the session when the display does not acknowledge a new configuration: Apply waits one second, then confirms the write by reading the configuration back, as it already does for the STAGE ARGB 360, instead of closing the session.
+  * Skip black opening frames in the GIF editor preview and the media library thumbnail.
+  * Show the names of device presets in the media library, with a hint that they can be viewed on the device after Apply.
+  * On a legacy serial or ADB connection, show the display session as Ready and enable media upload.
+  * Drop a late answer to the previous session's ping while a new session starts, instead of asking for a physical reconnect.
+  * On a legacy cm01 display, send the memory load and a whole-number GPU temperature, and read decimal metric values the same way in every locale.
+
+ -- DXVSI <dxvsi123@gmail.com>  Wed, 30 Dec 2026 22:55:00 +0000
+
 tryx-panorama-manager (2.6.2-1) noble; urgency=medium
 
   * Link protobuf and abseil-cpp statically into the Arch package, so an Arch update of either library no longer stops the runtime from starting.
