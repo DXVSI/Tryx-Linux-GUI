@@ -118,8 +118,8 @@ TestCase {
         return created
     }
 
-    function dialogButton(dialog, standardButton) {
-        const button = dialog.standardButton(standardButton)
+    function dialogButton(dialog, name) {
+        const button = findChild(dialog.footer, name)
         verify(button !== null)
         return button
     }
@@ -231,7 +231,9 @@ TestCase {
         tryVerify(() => dialog.opened)
         compare(saveSpy.count, 0)
 
-        const accept = dialogButton(dialog, Dialog.Ok)
+        const accept = dialogButton(dialog, "confirmButton")
+        compare(accept.text, "OK")
+        compare(dialogButton(dialog, "cancelButton").text, "Cancel")
         verify(accept.activeFocusOnTab)
         keyClick(Qt.Key_Escape)
         tryVerify(() => !dialog.opened)
@@ -240,7 +242,7 @@ TestCase {
 
         mouseClick(saveButton)
         tryVerify(() => dialog.opened)
-        mouseClick(dialogButton(dialog, Dialog.Ok))
+        mouseClick(dialogButton(dialog, "confirmButton"))
         tryVerify(() => !dialog.opened)
         tryVerify(() => saveButton.activeFocus)
         compare(saveSpy.count, 1)
@@ -317,7 +319,7 @@ TestCase {
 
         mouseClick(loadButton)
         tryVerify(() => dialog.opened)
-        mouseClick(dialogButton(dialog, Dialog.Ok))
+        mouseClick(dialogButton(dialog, "confirmButton"))
         tryVerify(() => !dialog.opened)
         tryVerify(() => loadButton.activeFocus)
         compare(loadSpy.count, 1)
@@ -342,7 +344,7 @@ TestCase {
         tryVerify(() => dialog.opened)
 
         runtimeMock.startBusyOnSave = true
-        mouseClick(dialogButton(dialog, Dialog.Ok))
+        mouseClick(dialogButton(dialog, "confirmButton"))
         tryVerify(() => !dialog.opened)
         compare(saveSpy.count, 1)
         verify(!saveButton.enabled)
@@ -479,7 +481,7 @@ TestCase {
 
         mouseClick(deleteButton)
         tryVerify(() => dialog.opened)
-        mouseClick(dialogButton(dialog, Dialog.Ok))
+        mouseClick(dialogButton(dialog, "confirmButton"))
         tryVerify(() => !dialog.opened)
         tryVerify(() => deleteButton.activeFocus)
         compare(deleteSpy.count, 1)
@@ -578,6 +580,8 @@ TestCase {
         tryVerify(() => dialog.opened)
         compare(dialog.title,
                 "Перезаписать сохранённую раскладку?")
+        compare(dialogButton(dialog, "confirmButton").text, "ОК")
+        compare(dialogButton(dialog, "cancelButton").text, "Отмена")
         compare(
             prompt.text,
             "Раскладка с таким именем уже существует. Заменить её сохранённое состояние?")

@@ -670,6 +670,8 @@ private slots:
     void metricsRequestUsesExplicitEnableDisableContract();
     void systemMetricsModelMapsAvailability();
     void systemMetricsModelPollsOnlyWhileDashboardActive();
+    void appLanguageChoosesSupportedCatalog_data();
+    void appLanguageChoosesSupportedCatalog();
     void appSettingsDefaultToEnglishAndPreserveConfig();
     void guiAutostartRoundTripsWithoutRuntimeService();
     void guiAutostartCreatesPrivateDirectoryWithPermissiveUmask_data();
@@ -6990,6 +6992,43 @@ void QuickClientTests::
     QCOMPARE(activeChanged.count(), 2);
 }
 
+void QuickClientTests::appLanguageChoosesSupportedCatalog_data() {
+    QTest::addColumn<QString>("language");
+    QTest::addColumn<QLocale>("systemLocale");
+    QTest::addColumn<QString>("preferences");
+    QTest::addColumn<QString>("expected");
+    const auto add = [](const char *locale, const char *preferences,
+                        const char *expected, const char *language = "system") {
+        QTest::addRow("%s-LANG=%s-LANGUAGE=%s", language, locale, preferences)
+            << QString::fromLatin1(language)
+            << QLocale(QString::fromLatin1(locale))
+            << QString::fromLatin1(preferences)
+            << QString::fromLatin1(expected);
+    };
+    for (const char *tag : {"zh_CN", "zh_SG", "zh-Hans"}) {
+        add(tag, "", "zh_CN");
+        add("zh_TW.UTF-8", tag, "zh_CN");
+    }
+    for (const char *tag : {"zh_TW", "zh_HK", "zh_MO", "zh-Hant"}) {
+        add(tag, "", "en_US");
+    }
+    add("zh_TW.UTF-8", "zh", "en_US");
+    add("zh_CN.UTF-8", "zh", "zh_CN");
+    add("zh_TW.UTF-8", "zh:ru:zh_CN", "ru_RU");
+    add("zh_TW.UTF-8", "zh-Hant:zh-SG", "zh_CN");
+    add("zh_CN.UTF-8", "en:zh", "en_US");
+    add("zh_TW.UTF-8", "zh", "zh_CN", "zh");
+}
+
+void QuickClientTests::appLanguageChoosesSupportedCatalog() {
+    QFETCH(QString, language);
+    QFETCH(QLocale, systemLocale);
+    QFETCH(QString, preferences);
+    QFETCH(QString, expected);
+    QCOMPARE(AppSettingsController::applicationLocale(
+                 language, systemLocale, preferences).name(), expected);
+}
+
 void QuickClientTests::
     appSettingsDefaultToEnglishAndPreserveConfig() {
     QTemporaryDir configRoot;
@@ -7109,6 +7148,18 @@ void QuickClientTests::
     QCOMPARE(saved->close_behavior, std::string("hide-to-tray"));
     QCOMPARE(saved->pase_overlay_lease_mode,
              config.pase_overlay_lease_mode);
+
+    {
+        AppSettingsController settings(true);
+        settings.setLanguage(QStringLiteral("zh"));
+        QVERIFY(settings.errorMessage().isEmpty());
+        AppSettingsController reopened(true);
+        QCOMPARE(reopened.language(), QStringLiteral("zh"));
+        QCOMPARE(reopened.keepaliveInterval(), 41);
+        QVERIFY(reopened.hideToTrayOnClose());
+        reopened.setLanguage(QStringLiteral("system"));
+        QCOMPARE(AppSettingsController(true).language(), QStringLiteral("system"));
+    }
 
     if (hadConfigHome) {
         qputenv("XDG_CONFIG_HOME", previousConfigHome);

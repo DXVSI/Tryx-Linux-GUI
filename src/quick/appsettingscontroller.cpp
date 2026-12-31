@@ -50,6 +50,43 @@ AppSettingsController::AppSettingsController(
     }
 }
 
+QLocale AppSettingsController::applicationLocale(
+    const QString &language, const QLocale &systemLocale,
+    const QString &languagePreferences) {
+    const bool useSystem = language == QStringLiteral("system");
+    QStringList preferences{language};
+    if (useSystem) {
+        // Qt can expand LANGUAGE=zh to zh-Hans-CN before listing the
+        // desktop's zh-Hant tags. Keep the original preference order.
+        preferences = languagePreferences.split(QLatin1Char(':'), Qt::SkipEmptyParts);
+        if (preferences.isEmpty()) {
+            preferences = systemLocale.uiLanguages();
+        } else {
+            preferences.append(systemLocale.bcp47Name());
+        }
+    }
+
+    for (const QString &tag : preferences) {
+        const QLocale candidate(tag);
+        // English is provided by the source text, so it has no .qm file.
+        if (candidate.language() == QLocale::English ||
+            candidate.language() == QLocale::Russian) {
+            return candidate;
+        }
+        if (candidate.language() != QLocale::Chinese) {
+            continue;
+        }
+        // The application's explicit "zh" setting always means 简体中文.
+        const bool bareSystemTag = useSystem &&
+            tag.compare(QStringLiteral("zh"), Qt::CaseInsensitive) == 0;
+        const auto script = bareSystemTag ? systemLocale.script() : candidate.script();
+        if (script == QLocale::SimplifiedHanScript) {
+            return QLocale(QLocale::Chinese, QLocale::China);
+        }
+    }
+    return QLocale(QLocale::English);
+}
+
 QString AppSettingsController::language() const {
     return language_;
 }
@@ -266,6 +303,7 @@ bool AppSettingsController::isSupportedLanguage(
     const QString &code) {
     return code == QStringLiteral("en") ||
            code == QStringLiteral("ru") ||
+           code == QStringLiteral("zh") ||
            code == QStringLiteral("system");
 }
 

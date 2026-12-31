@@ -2268,7 +2268,7 @@ ScrollView {
         modal: true
         anchors.centerIn: parent
         width: Math.min(520, root.width - 48)
-        standardButtons: Dialog.Yes | Dialog.Cancel
+        footer: DialogActions { confirmWithYes: true }
 
         contentItem: Label {
             text: qsTr("“%1” already exists. Replace it with the device copy?")
@@ -2292,7 +2292,7 @@ ScrollView {
         modal: true
         anchors.centerIn: parent
         width: Math.min(520, root.width - 48)
-        standardButtons: Dialog.Yes | Dialog.Cancel
+        footer: DialogActions { confirmWithYes: true }
 
         contentItem: Label {
             text: qsTr("Delete “%1” from the device? This cannot be undone.")

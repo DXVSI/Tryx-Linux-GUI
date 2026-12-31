@@ -110,7 +110,10 @@ Popup {
                 root.focusReturnItem.forceActiveFocus()
         }
     }
-    PortalChooserError { chooser: root.portalChooser }
+    PortalChooserError {
+        parent: root.parent
+        chooser: root.portalChooser
+    }
 
     contentItem: ColumnLayout {
         objectName: "supportBundleDialogContent"

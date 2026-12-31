@@ -93,6 +93,26 @@ TestCase {
         runtimeMock.deviceModel = "PANORAMA SE"
         runtimeMock.displaySessionActive = true
         runtimeMock.legacyConnected = false
+        runtimeMock.currentScreenMode = "Full Screen"
+        runtimeMock.currentPlayMode = "Single"
+    }
+
+    function test_playbackSummaryUsesTranslatedLabels() {
+        const page = createTemporaryObject(
+            homeComponent, testCase, {"width": 900, "height": 800})
+        verify(page !== null)
+        const summary = findChild(page, "dashboardPlaybackSummary")
+        verify(summary !== null)
+        compare(summary.text, qsTranslate("HomePage", "Layout: %1 · Playback: %2")
+            .arg(qsTranslate("PanoramaPage", "Full screen"))
+            .arg(qsTranslate("PanoramaPage", "Single")))
+        runtimeMock.currentScreenMode = "Screen Splitting"
+        runtimeMock.currentPlayMode = "Shuffle"
+        compare(summary.text, qsTranslate("HomePage", "Layout: %1 · Playback: %2")
+            .arg(qsTranslate("PanoramaPage", "Split screen"))
+            .arg(qsTranslate("PanoramaPage", "Shuffle")))
+        runtimeMock.currentPlayMode = "Other"
+        verify(summary.text.includes("Other"))
     }
 
     function test_sessionIndicatorFollowsLegacyConnection() {

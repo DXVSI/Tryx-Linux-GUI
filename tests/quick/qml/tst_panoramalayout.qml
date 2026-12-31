@@ -541,6 +541,37 @@ TestCase {
             "display-submission-1"
     }
 
+    function test_deleteConfirmationButtons() {
+        const page = createTemporaryObject(
+            panoramaComponent, testCase.parent,
+            {"width": 1000, "height": 700})
+        verify(page !== null)
+        const name = mediaModelMock.get(0).mediaName
+        page.selectedMedia = [name]
+        page.requestDelete(name)
+        const dialog = findChild(page, "deleteConfirmation")
+        verify(dialog !== null)
+        tryVerify(() => dialog.opened)
+        const confirm = findChild(dialog.footer, "confirmButton")
+        const cancel = findChild(dialog.footer, "cancelButton")
+        verify(confirm !== null)
+        verify(cancel !== null)
+        const chinese = dialog.title === "删除素材"
+        compare(confirm.text, chinese ? "是" : "Yes")
+        compare(cancel.text, chinese ? "取消" : "Cancel")
+        mouseClick(cancel)
+        tryVerify(() => !dialog.visible)
+        compare(page.pendingDeleteName, "")
+        compare(page.selectedMedia, [name])
+
+        page.requestDelete(name)
+        tryVerify(() => dialog.opened)
+        mouseClick(confirm)
+        tryVerify(() => !dialog.visible)
+        compare(page.pendingDeleteName, "")
+        compare(page.selectedMedia, [])
+    }
+
     function test_orientationControlsFollowDisplayModel() {
         // The TestCase item stays hidden; the window's root item is shown,
         // so the controls report their own visibility there.
@@ -990,20 +1021,21 @@ TestCase {
 
         compare(findChild(page, "mediaTitle-media-one").text,
                 "one.mp4.h264_2240x1080")
+        const chinese = qsTranslate("PanoramaPage", "Device preset") === "设备预设"
         compare(findChild(page, "mediaPlaceholder-media-one").text,
-                "No preview")
+                chinese ? "暂无预览" : "No preview")
 
         const card = findChild(page, "mediaCard-media-two")
         const hint = findChild(page, "mediaPlaceholder-media-two")
         const badge = findChild(page, "mediaOriginBadge-media-two")
         compare(findChild(page, "mediaTitle-media-two").text,
                 "Pre-set 2: Migration")
-        compare(hint.text, "Apply to view on device")
+        compare(hint.text, chinese ? "应用后可在设备上查看" : "Apply to view on device")
         verify(!hint.truncated)
         verify(hint.contentHeight <= hint.height)
         verify(hint.y >= badge.y + badge.height)
         verify(card.Accessible.description.startsWith(
-                   "Pre-set 2: Migration, Device preset"))
+                   "Pre-set 2: Migration, " + (chinese ? "设备预设" : "Device preset")))
     }
 
     function test_mediaCardMetadataFitsCompactWidthAndKeyboard() {

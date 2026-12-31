@@ -86,6 +86,32 @@ TestCase {
         verify(!controller.pickerWasOpenWhenBegin)
     }
 
+    function test_portalShowsPendingAndFailureActions() {
+        picker.portalChooser = chooser
+        picker.openPicker()
+        const guard = findChild(picker, "portalChooserGuard")
+        verify(guard !== null)
+        tryVerify(() => guard.opened)
+        const action = findChild(guard.footer, "portalChooserAction")
+        verify(action !== null)
+        const chinese = guard.title === "系统文件选择器"
+        compare(action.text, chinese ? "取消" : "Cancel")
+        guard.message = "stale error"
+        compare(guard.contentItem.text, chinese
+                ? "请在系统文件选择器中完成选择，也可在此取消。"
+                : "Complete the selection in the system file chooser, or cancel here.")
+        mouseClick(action)
+        tryVerify(() => !chooser.busy && !guard.visible)
+
+        chooser.failed("Portal unavailable")
+        tryVerify(() => guard.opened)
+        compare(guard.contentItem.text, "Portal unavailable")
+        compare(action.text, chinese ? "确定" : "OK")
+        mouseClick(action)
+        tryVerify(() => !guard.visible)
+        compare(guard.result, Dialog.Accepted)
+    }
+
     function test_pickerHasVisibleBoundedContent() {
         picker.openPicker()
         tryVerify(() => picker.opened)

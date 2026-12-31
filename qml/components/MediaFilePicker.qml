@@ -117,7 +117,10 @@ Popup {
             root.scheduleBegin(url)
         }
     }
-    PortalChooserError { chooser: root.portalChooser }
+    PortalChooserError {
+        parent: root.parent
+        chooser: root.portalChooser
+    }
 
     contentItem: ColumnLayout {
         spacing: 14

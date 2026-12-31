@@ -105,7 +105,10 @@ Popup {
             root.mediaName = ""
         }
     }
-    PortalChooserError { chooser: root.portalChooser }
+    PortalChooserError {
+        parent: root.parent
+        chooser: root.portalChooser
+    }
 
     contentItem: ColumnLayout {
         spacing: 14

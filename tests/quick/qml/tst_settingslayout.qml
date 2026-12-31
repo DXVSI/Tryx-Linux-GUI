@@ -478,6 +478,31 @@ TestCase {
         settingsMock.language = "ru"
         wait(0)
         compare(language.currentText, "Russian")
+        const chineseIndex = language.model.findIndex(item => item.code === "zh")
+        verify(chineseIndex >= 0)
+        language.activated(chineseIndex)
+        tryCompare(settingsMock, "language", "zh")
+        tryCompare(language, "currentText", "简体中文")
+        settingsMock.language = "en"
+        tryCompare(language, "currentText", "English")
+    }
+
+    function test_simplifiedChineseTranslation() {
+        const page = createTemporaryObject(
+            settingsComponent, testCase,
+            {"width": 760, "height": 720, "visible": true})
+        verify(page !== null)
+        const language = findChild(page, "languageCombo")
+        verify(language !== null)
+        const github = findChild(page, "openGitHubButton")
+        verify(github !== null)
+        if (qsTranslate("SettingsPage", "General") !== "常规") {
+            skip("Simplified Chinese catalog is checked in the translated run")
+            return
+        }
+        compare(github.text, "打开 GitHub")
+        const labels = language.model.map(item => item.label)
+        compare(labels, ["英语", "俄语", "简体中文", "跟随系统"])
     }
 
     function test_firmwareRecoveryAcknowledgementVisibility() {

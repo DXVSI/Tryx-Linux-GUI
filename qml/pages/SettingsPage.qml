@@ -30,6 +30,8 @@ ScrollView {
     readonly property var languages: [
         {"code": "en", "label": qsTr("English")},
         {"code": "ru", "label": qsTr("Russian")},
+        // Always show the native name so it is easy to find in other locales.
+        {"code": "zh", "label": "简体中文"},
         {"code": "system", "label": qsTr("System language")}
     ]
     readonly property var temperatureUnits: [

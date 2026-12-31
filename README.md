@@ -118,6 +118,12 @@ API 8 baseline when an older runtime does not implement capability methods;
 unknown, malformed, stale-owner, or stale-device replies never enable optional
 features.
 
+Choose **Settings → General → Application language → 简体中文** for
+Simplified Chinese. The GUI switches immediately and remembers the selection.
+**System language** also uses this catalog for Simplified Chinese locales.
+Untranslated text falls back to English. Messages from the background service
+may still appear in English.
+
 When the runtime advertises presentation preferences, Settings can switch
 between Celsius/Fahrenheit and 24-hour/12-hour time. The runtime persists the
 confirmed pair and applies it consistently to the Dashboard and supported PASE

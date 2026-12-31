@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file alias="qml/Main.qml">../qml/Main.qml</file>
+        <file alias="qml/components/DialogActions.qml">../qml/components/DialogActions.qml</file>
         <file alias="qml/components/DirtyDraftGuard.qml">../qml/components/DirtyDraftGuard.qml</file>
         <file alias="qml/components/MediaEditor.qml">../qml/components/MediaEditor.qml</file>
         <file alias="qml/components/MediaExportPicker.qml">../qml/components/MediaExportPicker.qml</file>

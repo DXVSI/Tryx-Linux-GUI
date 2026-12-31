@@ -19,6 +19,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QLibraryInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLocale>
@@ -55,23 +56,27 @@ QString configuredLanguage() {
 }
 
 void applyLanguage(QCoreApplication &app, QTranslator &translator,
-                   const QString &language) {
+                   QTranslator &controls, const QString &language) {
+    app.removeTranslator(&controls);
     app.removeTranslator(&translator);
-    if (language == QStringLiteral("en")) {
+    const QLocale catalogLocale = AppSettingsController::applicationLocale(
+        language, QLocale::system(), qEnvironmentVariable("LANGUAGE"));
+    if (catalogLocale.language() == QLocale::English) {
         return;
     }
-    const QLocale locale =
-        language == QStringLiteral("system")
-        ? QLocale::system()
-        : QLocale(language);
-    if (locale.language() == QLocale::English) {
-        return;
-    }
-    if (translator.load(
-            locale, QStringLiteral("tryx-panorama"),
+    if (!translator.load(
+            catalogLocale, QStringLiteral("tryx-panorama"),
             QStringLiteral("_"), QStringLiteral(":/i18n"))) {
-        app.installTranslator(&translator);
+        return;
     }
+    // Qt's built-in controls (such as ColorDialog) can use its own catalog.
+    if (catalogLocale.language() == QLocale::Chinese &&
+        controls.load(catalogLocale, QStringLiteral("qtbase"),
+                      QStringLiteral("_"),
+                      QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+        app.installTranslator(&controls);
+    }
+    app.installTranslator(&translator);
 }
 
 bool rawArgumentPresent(int argc, char *argv[],
@@ -141,7 +146,8 @@ int main(int argc, char *argv[]) {
         hasArgument(arguments, QStringLiteral("--autostart"));
 
     QTranslator translator;
-    applyLanguage(app, translator, configuredLanguage());
+    QTranslator controls;
+    applyLanguage(app, translator, controls, configuredLanguage());
 
     const QString instanceSocketPath =
         quickbootstrap::instanceSocketPath();
@@ -264,11 +270,11 @@ int main(int argc, char *argv[]) {
     QObject::connect(
         &settings, &AppSettingsController::languageChanged,
         &engine,
-        [&app, &translator, &settings, &engine, &runtime, &firmware,
+        [&app, &translator, &controls, &settings, &engine, &runtime, &firmware,
          &supportBundle, &cacheManagement,
          &updateTrayPresentation]() {
             applyLanguage(
-                app, translator, settings.language());
+                app, translator, controls, settings.language());
             engine.retranslate();
             runtime.retranslate();
             firmware.retranslate();
@@ -322,6 +328,12 @@ int main(int argc, char *argv[]) {
     engine.load(entry);
     if (engine.rootObjects().isEmpty()) {
         return 2;
+    }
+    // QQmlApplicationEngine loads the system Qt translator during load().
+    // Give the selected controls catalog precedence over the system locale.
+    if (app.removeTranslator(&controls)) {
+        app.installTranslator(&controls);
+        engine.retranslate();
     }
     auto *rootWindow =
         qobject_cast<QWindow *>(engine.rootObjects().constFirst());
