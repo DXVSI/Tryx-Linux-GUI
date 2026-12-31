@@ -55,39 +55,12 @@ QString configuredLanguage() {
         : QStringLiteral("en");
 }
 
-QLocale applicationLocale(const QStringList &preferences) {
-    bool sawTraditionalChinese = false;
-    for (const QString &tag : preferences) {
-        const QLocale candidate(tag);
-        // English is provided by the source text, so it has no .qm file.
-        if (candidate.language() == QLocale::English ||
-            candidate.language() == QLocale::Russian) {
-            return candidate;
-        }
-        if (candidate.language() != QLocale::Chinese) {
-            continue;
-        }
-        // Qt can append a bare zh fallback for zh-Hant. A later explicit
-        // zh-Hans preference (including zh-SG) is still eligible.
-        if (candidate.script() == QLocale::TraditionalHanScript) {
-            sawTraditionalChinese = true;
-        } else if (candidate.script() == QLocale::SimplifiedHanScript &&
-                   !(sawTraditionalChinese &&
-                     tag.compare(QStringLiteral("zh"), Qt::CaseInsensitive) == 0)) {
-            return QLocale(QLocale::Chinese, QLocale::China);
-        }
-    }
-    return QLocale(QLocale::English);
-}
-
 void applyLanguage(QCoreApplication &app, QTranslator &translator,
                    QTranslator &controls, const QString &language) {
     app.removeTranslator(&controls);
     app.removeTranslator(&translator);
-    const QLocale catalogLocale = applicationLocale(
-        language == QStringLiteral("system")
-            ? QLocale::system().uiLanguages()
-            : QStringList{language});
+    const QLocale catalogLocale = AppSettingsController::applicationLocale(
+        language, QLocale::system(), qEnvironmentVariable("LANGUAGE"));
     if (catalogLocale.language() == QLocale::English) {
         return;
     }
@@ -96,7 +69,7 @@ void applyLanguage(QCoreApplication &app, QTranslator &translator,
             QStringLiteral("_"), QStringLiteral(":/i18n"))) {
         return;
     }
-    // Standard dialog buttons come from Qt, when its translations are installed.
+    // Qt's built-in controls (such as ColorDialog) can use its own catalog.
     if (catalogLocale.language() == QLocale::Chinese &&
         controls.load(catalogLocale, QStringLiteral("qtbase"),
                       QStringLiteral("_"),

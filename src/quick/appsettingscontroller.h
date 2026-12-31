@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QLocale>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -27,6 +28,9 @@ public:
     explicit AppSettingsController(bool offline = false,
                                    QObject *parent = nullptr);
 
+    static QLocale applicationLocale(const QString &language,
+                                     const QLocale &systemLocale,
+                                     const QString &languagePreferences);
     QString language() const;
     bool hideToTrayOnClose() const;
     QString devicePort() const;

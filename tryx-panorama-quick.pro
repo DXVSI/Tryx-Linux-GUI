@@ -102,6 +102,7 @@ RESOURCES += resources/quick.qrc
 QML_FILES = \
     qml/Main.qml \
     qml/components/BadgeTextEditor.qml \
+    qml/components/DialogActions.qml \
     qml/components/DirtyDraftGuard.qml \
     qml/components/MediaEditor.qml \
     qml/components/MediaExportPicker.qml \

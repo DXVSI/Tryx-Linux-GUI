@@ -343,14 +343,7 @@ GroupBox {
         implicitHeight: Math.max(232, font.pixelSize * 15)
         width: parent ? Math.min(implicitWidth, Math.max(0, parent.width - 32))
                       : implicitWidth
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        // Qt creates standard button text once. Recreate the buttons with
-        // the current translator when reopening after a language change.
-        onAboutToShow: {
-            const buttons = standardButtons
-            standardButtons = Dialog.NoButton
-            standardButtons = buttons
-        }
+        footer: DialogActions {}
         closePolicy: Popup.CloseOnEscape
     }
 

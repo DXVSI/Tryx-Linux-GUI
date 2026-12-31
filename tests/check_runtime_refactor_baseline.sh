@@ -955,6 +955,23 @@ test_playbackSummaryUsesTranslatedLabels
 EOF
 
 require_qml_tests \
+    b11-portal-zh-cn \
+    "$project_root/tests/quick/qml/tst_mediafilepickerlayout.qml" \
+    MediaFilePickerLayout \
+    "$project_root/build/quick/i18n/tryx-panorama_zh_CN.qm" <<'EOF'
+test_portalShowsPendingAndFailureActions
+EOF
+
+require_qml_tests \
+    b11-panorama-zh-cn \
+    "$project_root/tests/quick/qml/tst_panoramalayout.qml" \
+    PanoramaLayout \
+    "$project_root/build/quick/i18n/tryx-panorama_zh_CN.qm" <<'EOF'
+test_deleteConfirmationButtons
+test_devicePresetCardShowsTitleAndHint
+EOF
+
+require_qml_tests \
     b2-home-presentation \
     "$project_root/tests/quick/qml/tst_homepagelayout.qml" \
     HomePageLayout <<'EOF'
@@ -1653,6 +1670,7 @@ deviceMediaWorkflowRejectsMismatchedClaimIdentity
 deviceMediaWorkflowSaveAsNewCompletesAndReleasesLease
 systemMetricsModelMapsAvailability
 systemMetricsModelPollsOnlyWhileDashboardActive
+appLanguageChoosesSupportedCatalog
 appSettingsDefaultToEnglishAndPreserveConfig
 guiAutostartRoundTripsWithoutRuntimeService
 guiAutostartCreatesPrivateDirectoryWithPermissiveUmask

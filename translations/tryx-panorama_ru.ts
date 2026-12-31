@@ -3498,6 +3498,21 @@
     </message>
 </context>
 <context>
+    <name>DialogActions</name>
+    <message>
+        <source>Yes</source>
+        <translation>Да</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ОК</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
     <name>DirtyDraftGuard</name>
     <message>
         <location filename="../qml/components/DirtyDraftGuard.qml" line="105"/>
@@ -10347,6 +10362,14 @@
         <source>Complete the selection in the system file chooser, or cancel here.</source>
         <translation>Завершите выбор в системном диалоге или отмените его здесь.</translation>
     </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ОК</translation>
+    </message>
 </context>
 <context>
     <name>PortalDropResolver</name>
@@ -10416,10 +10439,6 @@
 </context>
 <context>
     <name>tryx::portal_usb::Access</name>
-    <message>
-        <source>The USB permission request timed out. Restart the Flatpak background runtime to try again.</source>
-        <translation>Истекло время ожидания разрешения на доступ к USB. Перезапустите фоновую службу Flatpak, чтобы повторить попытку.</translation>
-    </message>
     <message>
         <source>The USB portal connection was lost; device access has stopped.</source>
         <translation>Соединение с USB-порталом потеряно; доступ к устройству прекращён.</translation>

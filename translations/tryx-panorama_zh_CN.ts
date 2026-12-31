@@ -406,6 +406,21 @@
     </message>
 </context>
 <context>
+    <name>DialogActions</name>
+    <message>
+        <source>Yes</source>
+        <translation>是</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>确定</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+</context>
+<context>
     <name>DirtyDraftGuard</name>
     <message>
         <source>Unsaved display changes</source>
@@ -1991,6 +2006,10 @@
         <translation>暂无预览</translation>
     </message>
     <message>
+        <source>Apply to view on device</source>
+        <translation>应用后可在设备上查看</translation>
+    </message>
+    <message>
         <source>Media actions</source>
         <translation>素材操作</translation>
     </message>
@@ -2232,6 +2251,14 @@
     <message>
         <source>Complete the selection in the system file chooser, or cancel here.</source>
         <translation>请在系统文件选择器中完成选择，也可在此取消。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>确定</translation>
     </message>
 </context>
 <context>

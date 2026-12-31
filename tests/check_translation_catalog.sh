@@ -3,6 +3,7 @@ set -eu
 
 project_root=$(unset CDPATH; cd -- "$(dirname -- "$0")/.." && pwd)
 catalog="$project_root/translations/tryx-panorama_ru.ts"
+chinese_catalog="$project_root/translations/tryx-panorama_zh_CN.ts"
 quick_project="$project_root/tryx-panorama-quick.pro"
 runtime_project="$project_root/tryx-panorama.pro"
 
@@ -222,17 +223,25 @@ release_catalog() {
     fi
 }
 
-verify_current_qm() {
-    current_qm=$1
-    current_prefix=$2
-    shift 2
-    "$lconvert" -i "$current_qm" -of ts \
-        -o "$current_prefix.ts" > "$current_prefix.log" 2>&1 || return 1
-    [ ! -s "$current_prefix.log" ] || return 1
+verify_current_ts() {
+    current_prefix=$1
+    shift
+    # Keep vanished entries so the finished-only guard also rejects translations
+    # whose source tuple disappeared. A later lrelease would silently drop them.
     "$lupdate" "$@" \
-        -locations none -no-obsolete -silent \
+        -locations none -silent \
         -ts "$current_prefix.ts" || return 1
     verify_finished_only_catalog "$current_prefix.ts" "$current_prefix-guard"
+}
+
+verify_current_qm() {
+    current_qm=$1
+    qm_prefix=$2
+    shift 2
+    "$lconvert" -i "$current_qm" -of ts \
+        -o "$qm_prefix.ts" > "$qm_prefix.log" 2>&1 || return 1
+    [ ! -s "$qm_prefix.log" ] || return 1
+    verify_current_ts "$qm_prefix" "$@"
 }
 
 verify_catalog() {
@@ -240,27 +249,38 @@ verify_catalog() {
     output_prefix=$2
     shift 2
 
-    release_catalog "$source_catalog" "$output_prefix.qm" || return 1
-    "$lconvert" -i "$output_prefix.qm" -o "$output_prefix-active.ts" ||
-        return 1
-    "$lupdate" "$@" \
-        -locations none -no-obsolete -silent \
-        -ts "$output_prefix-active.ts" || return 1
-    release_catalog "$output_prefix-active.ts" "$output_prefix-current.qm" ||
-        return 1
+    # Check the original keys too, including any entries omitted from the QM.
+    cp "$source_catalog" "$output_prefix-source.ts" || return 1
+    verify_current_ts "$output_prefix-source" "$@" || return 1
+    release_catalog "$source_catalog" "$output_prefix-current.qm" || return 1
     verify_current_qm "$output_prefix-current.qm" "$output_prefix-final" "$@"
 }
 
 # The Russian catalog also covers the runtime. Simplified Chinese is GUI-only.
-if ! verify_catalog "$project_root/translations/tryx-panorama_zh_CN.ts" \
+if ! verify_catalog "$chinese_catalog" \
     "$temp_dir/zh_CN" "$quick_project"; then
-    echo "Simplified Chinese catalog is missing a finished GUI translation" >&2
+    echo "Simplified Chinese catalog must contain finished translations for exactly the current GUI sources" >&2
     exit 1
 fi
 
 if ! verify_catalog "$catalog" "$temp_dir/tracked" \
     "$runtime_project" "$quick_project"; then
-    echo "translation catalog does not contain a finished translation for every current source tuple" >&2
+    echo "Russian catalog must contain finished translations for exactly the current runtime and GUI sources" >&2
+    exit 1
+fi
+
+awk '
+    { print }
+    /<name>PanoramaPage<\/name>/ {
+        print "<message><source>Removed preview action</source><translation>已移除的预览操作</translation></message>"
+        added++
+    }
+    END { if (added != 1) exit 2 }
+' "$chinese_catalog" > "$temp_dir/stale-finished.ts"
+
+if verify_catalog "$temp_dir/stale-finished.ts" \
+        "$temp_dir/stale-finished" "$quick_project" >/dev/null 2>&1; then
+    echo "translation completeness checker accepted a stale finished tuple" >&2
     exit 1
 fi
 
