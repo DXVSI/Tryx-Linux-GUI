@@ -94,6 +94,9 @@ PrinterProductProfile paseFamilyProfile(quint16 productId, bool firmwareFlash) {
     profile.overlayLayout = PrinterOverlayLayoutKind::PaseDualArea2240;
     profile.orientationModel = PrinterDisplayOrientationModel::RotationFields;
     profile.fileTransferTrackId = 0;
+    // A Panorama can start playing the requested preset without answering
+    // UserConfiguration (#81). Keep IN armed for activation and readback.
+    profile.userConfigurationAckWindowMs = 1000;
     profile.keepBulkInPending = true;
     profile.presets = paseFamilyPresets();
     profile.mediaUploadSupported = true;

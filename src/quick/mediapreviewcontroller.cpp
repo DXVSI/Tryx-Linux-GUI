@@ -1490,11 +1490,15 @@ void MediaPreviewController::startPreview() {
         fail(tr("ffmpeg was not found"));
         return;
     }
-    const QString filter = previewFilter(
+    QString filter = previewFilter(
         transform_, targetWidth_, targetHeight_);
     if (filter.isEmpty()) {
         fail(tr("The selected media transform is invalid"));
         return;
+    }
+    if (sourceKind_ == SourceKind::InboxSnapshot &&
+        stagedPath_.endsWith(QStringLiteral(".gif"), Qt::CaseInsensitive)) {
+        filter += QLatin1Char(',') + tryxGifPreviewFrameFilter();
     }
 
     const QString previews = previewDirectoryPath();

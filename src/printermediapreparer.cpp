@@ -803,13 +803,17 @@ void PrinterMediaPreparer::finishMediaPreparation(int exitCode,
     phase_ = PreparationPhase::Thumbnail;
     emit progress(operationId_, tr("Preparing a persistent preview..."),
                   generation_);
+    QString thumbnailFilter = QStringLiteral("scale=384:-2");
+    if (turrisMediaKind_ == turris_media::kGifKind) {
+        thumbnailFilter += QLatin1Char(',') + tryxGifPreviewFrameFilter();
+    }
     process_->setProgram(
         QStandardPaths::findExecutable(QStringLiteral("ffmpeg")));
     process_->setArguments(
         {QStringLiteral("-y"), QStringLiteral("-f"),
          QStringLiteral("h264"), QStringLiteral("-framerate"),
          QStringLiteral("30"), QStringLiteral("-i"), encodedMediaPath,
-         QStringLiteral("-vf"), QStringLiteral("scale=384:-2"),
+         QStringLiteral("-vf"), thumbnailFilter,
          QStringLiteral("-frames:v"), QStringLiteral("1"),
          QStringLiteral("-q:v"), QStringLiteral("4"),
          stagedThumbnailTempPath_});

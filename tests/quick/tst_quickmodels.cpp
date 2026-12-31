@@ -594,6 +594,9 @@ private slots:
     void nonCropFieldsAreNeutral();
     void cropRotationResetsViewport();
     void previewUsesCanonicalTransformFilter();
+    void gifPreviewSkipsBlackOpening_data();
+    void gifPreviewSkipsBlackOpening();
+    void devicePresetTitleFollowsProduct();
     void renderedTransformPreservesDisplayGeometry();
     void previewGenerationIsDebounced();
     void previewCleanupIsAllowlistedAndInterlocked();
@@ -1946,6 +1949,76 @@ void QuickClientTests::cropRotationResetsViewport() {
     QCOMPARE(transform.zoomPermille, 1000U);
     QCOMPARE(transform.focusX, 5000U);
     QCOMPARE(transform.focusY, 5000U);
+}
+
+void QuickClientTests::gifPreviewSkipsBlackOpening_data() {
+    QTest::addColumn<QString>("source");
+    QTest::addColumn<bool>("visible");
+    QTest::newRow("black-opening")
+        << QStringLiteral("color=black:s=160x90:r=10:d=0.5[a];"
+                          "color=red:s=160x90:r=10:d=0.5[b];[a][b]concat")
+        << true;
+    QTest::newRow("all-black")
+        << QStringLiteral("color=black:s=160x90:r=10:d=0.5") << false;
+    QTest::newRow("one-frame")
+        << QStringLiteral("color=red:s=160x90:r=10:d=0.1") << true;
+}
+
+void QuickClientTests::gifPreviewSkipsBlackOpening() {
+    QFETCH(QString, source);
+    QFETCH(bool, visible);
+    const QString ffmpeg =
+        QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    if (ffmpeg.isEmpty()) {
+        QSKIP("ffmpeg is required for the preview test");
+    }
+    QTemporaryDir runtimeDirectory;
+    QVERIFY(runtimeDirectory.isValid());
+    ScopedEnvironmentVariable runtimeRoot("XDG_RUNTIME_DIR");
+    runtimeRoot.set(QFile::encodeName(runtimeDirectory.path()));
+    const QString sourcePath = QDir(runtimeDirectory.path())
+                                   .filePath(QStringLiteral("opening.gif"));
+    QProcess generator;
+    generator.start(ffmpeg, {QStringLiteral("-v"), QStringLiteral("error"),
+                             QStringLiteral("-f"), QStringLiteral("lavfi"),
+                             QStringLiteral("-i"), source, sourcePath});
+    QVERIFY(generator.waitForFinished(20000));
+    QVERIFY2(generator.exitStatus() == QProcess::NormalExit &&
+                 generator.exitCode() == 0,
+             generator.readAllStandardError().constData());
+
+    MediaPreviewController preview;
+    preview.stagedPath_ = sourcePath;
+    preview.sourceKind_ = MediaPreviewController::SourceKind::InboxSnapshot;
+    ++preview.requestedRenderGeneration_;
+    preview.startPreview();
+    const QString outputPath = preview.pendingOutputPath_;
+    QTRY_VERIFY_WITH_TIMEOUT(preview.activeRenderGeneration_ == 0, 20000);
+    QVERIFY2(preview.error_.isEmpty(), qPrintable(preview.error_));
+    const QImage image(outputPath);
+    QVERIFY(!image.isNull());
+    const QColor centre =
+        image.pixelColor(image.width() / 2, image.height() / 2);
+    QVERIFY2(visible ? centre.red() > 150 : centre.red() < 40,
+             qPrintable(centre.name()));
+    // The GIF is not a managed inbox file; keep the controller from
+    // treating it as one when it is destroyed.
+    preview.stagedPath_.clear();
+    preview.sourceKind_ = MediaPreviewController::SourceKind::None;
+}
+
+void QuickClientTests::devicePresetTitleFollowsProduct() {
+    const QString preset = QStringLiteral("default_02.mp4.h264_2240x1080");
+    RuntimeClient runtime(true);
+    runtime.connection_.productId = QStringLiteral("391a:1011");
+    QCOMPARE(runtime.devicePresetTitle(preset),
+             QStringLiteral("Pre-set 2: Migration"));
+    QVERIFY(runtime.devicePresetTitle(QStringLiteral("own.mp4")).isEmpty());
+    // The STAGE has its own presets.
+    runtime.connection_.productId = QStringLiteral("391a:1041");
+    QVERIFY(runtime.devicePresetTitle(preset).isEmpty());
+    runtime.connection_.productId.clear();
+    QVERIFY(runtime.devicePresetTitle(preset).isEmpty());
 }
 
 void QuickClientTests::previewUsesCanonicalTransformFilter() {
