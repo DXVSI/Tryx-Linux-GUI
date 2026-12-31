@@ -270,3 +270,16 @@ QString tryxMediaTransformFfmpegFilter(
     filter += outputFilterSuffix();
     return filter;
 }
+
+QString tryxGifPreviewFrameFilter() {
+    // The editor and library both request one frame. Skip black lead-ins
+    // after scaling, but keep frame zero for short or entirely dark GIFs.
+    // Limit scanning even if the input loops or has a very long first frame.
+    return QStringLiteral(
+        "trim=end_frame=90,split[scan][fallback];"
+        "[scan]blackframe=amount=0:threshold=24,"
+        "metadata=mode=select:key=lavfi.blackframe.pblack:value=99:function=less,"
+        "trim=end_frame=1,setpts=PTS-STARTPTS[visible];"
+        "[fallback]trim=end_frame=1,setpts=PTS-STARTPTS[first];"
+        "[visible][first]concat=n=2:v=1:a=0");
+}

@@ -110,6 +110,18 @@ bool PaseConfigurationClient::bootstrapSession(
                 skippedResponseBytes += payload.size() + 8;
                 continue;
             }
+            // A Pong never answers a bootstrap request, whatever its header: it
+            // belongs to a keepalive Ping, usually the previous session's last.
+            if (response.body_case() == panorama::wire::v1::Response::kPong) {
+                ++skippedFrames;
+                skippedResponseBytes += payload.size() + 8;
+                qInfo().noquote()
+                    << QStringLiteral(
+                           "TRYX session bootstrap dropped a late Pong: expected_body=%1 skipped_frames=%2")
+                           .arg(static_cast<int>(expectedBody))
+                           .arg(skippedFrames);
+                continue;
+            }
             const bool expectedBootstrapHeader = response.has_header() &&
                                                  response.header().version() == 1 &&
                                                  response.header().track_id() == 0 &&
@@ -118,10 +130,7 @@ bool PaseConfigurationClient::bootstrapSession(
                                               response.header().version() == 1 &&
                                               response.header().track_id() != 0 &&
                                               response.header().payload_crc32() == 0;
-            const bool headerlessPong =
-                !response.has_header() &&
-                response.body_case() == panorama::wire::v1::Response::kPong;
-            if (staleTrackedResponse || headerlessPong) {
+            if (staleTrackedResponse) {
                 ++skippedFrames;
                 skippedResponseBytes += payload.size() + 8;
                 continue;
@@ -1694,13 +1703,15 @@ bool PaseConfigurationClient::applyPaseConfiguration(const QString &devicePath,
         }
     }
 
+    bool acknowledged = false;
     if (!sendUserConfigWithOutcome(devicePath, userConfig, errorMessage, context,
-                                   mutationDetails)) {
+                                   mutationDetails, &acknowledged)) {
         return false;
     }
     bool activationRejected = false;
-    if (!activateAcceptedConfig(devicePath, errorMessage, context, mutationDetails,
-                                &config.overlay, &activationRejected) &&
+    if (!activateSentConfig(devicePath, acknowledged, errorMessage, context,
+                            mutationDetails, &config.overlay,
+                            &activationRejected) &&
         !activationRejected) {
         return false;
     }
@@ -1717,13 +1728,23 @@ bool PaseConfigurationClient::applyPaseConfiguration(const QString &devicePath,
             mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
         }
         if (errorMessage) {
-            *errorMessage =
-                readback.error.isEmpty()
-                    ? QObject::tr(
-                          "TRYX accepted and activated the configuration, but device readback failed")
-                    : QObject::tr(
-                          "TRYX accepted and activated the configuration, but device readback failed: %1")
-                          .arg(readback.error);
+            if (acknowledged) {
+                *errorMessage =
+                    readback.error.isEmpty()
+                        ? QObject::tr(
+                              "TRYX accepted and activated the configuration, but device readback failed")
+                        : QObject::tr(
+                              "TRYX accepted and activated the configuration, but device readback failed: %1")
+                              .arg(readback.error);
+            } else {
+                *errorMessage =
+                    readback.error.isEmpty()
+                        ? QObject::tr(
+                              "Could not verify the configuration sent to TRYX")
+                        : QObject::tr(
+                              "Could not verify the configuration sent to TRYX: %1")
+                              .arg(readback.error);
+            }
         }
         return false;
     }
@@ -1926,7 +1947,10 @@ void PaseConfigurationClient::restartTurrisPlayback(const QString &devicePath,
 bool PaseConfigurationClient::sendUserConfigWithOutcome(
     const QString &devicePath, const panorama::wire::v1::UserConfiguration &userConfig,
     QString *errorMessage, const OperationContext &context,
-    MutationDetails *mutationDetails) {
+    MutationDetails *mutationDetails, bool *acknowledged) {
+    if (acknowledged) {
+        *acknowledged = false;
+    }
     if (mutationDetails) {
         mutationDetails->stage = QStringLiteral("WritingConfig");
     }
@@ -1938,10 +1962,8 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
     panorama::wire::v1::Response response;
     PrinterTransactionChannel::TransactionOutcome outcome =
         PrinterTransactionChannel::TransactionOutcome::NotSent;
-    // Turris and the STAGE store the configuration without acknowledging it
-    // within the transaction window; keep the transport on a clean timeout
-    // and let the readback confirm the write. An acknowledgement that comes
-    // later carries this request's track id and is skipped by the readback.
+    // Only a clean timeout after the full write can proceed to verification.
+    // A late acknowledgement carries the old track id and cannot satisfy it.
     const int ackWindowMs = productProfile_.userConfigurationAckWindowMs;
     const bool tolerateSilence = ackWindowMs > 0;
     if (channel_.execute(&request, panorama::wire::v1::Response::kAcknowledgement,
@@ -1950,6 +1972,9 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
                          /*preserveConnectionOnCleanTimeout=*/tolerateSilence,
                          /*acceptHeaderOnlySuccess=*/false, /*fixedTrackId=*/0,
                          ackWindowMs)) {
+        if (acknowledged) {
+            *acknowledged = true;
+        }
         if (mutationDetails) {
             mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
         }
@@ -1962,7 +1987,7 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
                     ? QStringLiteral(
                           "tryx_turris_negotiation command=user_config outcome=unconfirmed")
                     : QStringLiteral(
-                          "TRYX user configuration was not acknowledged within %1 ms; the readback confirms it")
+                          "TRYX user configuration was not acknowledged within %1 ms; awaiting activation and readback")
                           .arg(ackWindowMs))
             << (errorMessage && !errorMessage->isEmpty()
                     ? QStringLiteral("error=\"%1\"").arg(*errorMessage)
@@ -2019,12 +2044,13 @@ bool PaseConfigurationClient::sendUserConfigWithOutcome(
     return false;
 }
 
-bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
-                                                     QString *errorMessage,
-                                                     const OperationContext &context,
-                                                     MutationDetails *mutationDetails,
-                                                     const PaseOverlayConfig *overlay,
-                                                     bool *activationRejected) {
+bool PaseConfigurationClient::activateSentConfig(const QString &devicePath,
+                                                 bool acknowledged,
+                                                 QString *errorMessage,
+                                                 const OperationContext &context,
+                                                 MutationDetails *mutationDetails,
+                                                 const PaseOverlayConfig *overlay,
+                                                 bool *activationRejected) {
     if (activationRejected) {
         *activationRejected = false;
     }
@@ -2038,7 +2064,7 @@ bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
     if (sendRunConfigTrigger(devicePath, &activationError, context, overlay,
                              activationDetails)) {
         if (mutationDetails) {
-            mutationDetails->outcome = MutationOutcome::Succeeded;
+            mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
         }
         return true;
     }
@@ -2050,37 +2076,56 @@ bool PaseConfigurationClient::activateAcceptedConfig(const QString &devicePath,
             mutationDetails->outcome = MutationOutcome::VerificationFailed;
         }
         if (errorMessage) {
-            *errorMessage =
-                activationError.isEmpty()
-                    ? QObject::tr(
-                          "TRYX accepted the user configuration but rejected overlay activation")
-                    : QObject::tr(
-                          "TRYX accepted the user configuration but rejected overlay activation: %1")
-                          .arg(activationError);
+            if (acknowledged) {
+                *errorMessage =
+                    activationError.isEmpty()
+                        ? QObject::tr(
+                              "TRYX accepted the user configuration but rejected overlay activation")
+                        : QObject::tr(
+                              "TRYX accepted the user configuration but rejected overlay activation: %1")
+                              .arg(activationError);
+            } else {
+                *errorMessage =
+                    activationError.isEmpty()
+                        ? QObject::tr(
+                              "TRYX rejected overlay activation")
+                        : QObject::tr(
+                              "TRYX rejected overlay activation: %1")
+                              .arg(activationError);
+            }
         }
         return false;
     }
     if (mutationDetails) {
-        // UserConfiguration was already acknowledged before the layout was sent.
+        // UserConfiguration was fully sent before the layout.
         // A cancellation or transport loss at this boundary cannot prove that
         // activation did not happen, so it must never be reported as a clean
         // cancellation that would be safe to replay automatically.
         mutationDetails->outcome = MutationOutcome::PartialOrUnknown;
     }
 
-    // UserConfiguration already received a successful acknowledgement. The
-    // wire contract exposes no transaction or rollback primitive, so another write
+    // The wire contract exposes no transaction or rollback primitive, so another write
     // would be an unsafe best-effort mutation, especially after a connection epoch
     // change. Close the uncertain session and report the partial boundary.
     channel_.closeDevice();
     if (errorMessage) {
-        *errorMessage =
-            activationError.isEmpty()
-                ? QObject::tr(
-                      "TRYX accepted the user configuration, but activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
-                : QObject::tr(
-                      "TRYX accepted the user configuration, but activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
-                      .arg(activationError);
+        if (acknowledged) {
+            *errorMessage =
+                activationError.isEmpty()
+                    ? QObject::tr(
+                          "TRYX accepted the user configuration, but activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
+                    : QObject::tr(
+                          "TRYX accepted the user configuration, but activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
+                          .arg(activationError);
+        } else {
+            *errorMessage =
+                activationError.isEmpty()
+                    ? QObject::tr(
+                          "TRYX activation was not confirmed. The configuration may already be stored; automatic rollback is disabled")
+                    : QObject::tr(
+                          "TRYX activation failed: %1. The configuration may already be stored; automatic rollback is disabled")
+                          .arg(activationError);
+        }
     }
     return false;
 }

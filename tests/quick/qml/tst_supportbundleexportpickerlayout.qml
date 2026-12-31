@@ -46,7 +46,9 @@ TestCase {
         Components.SupportBundleExportPicker {
             id: picker
             controller: controllerMock
-            homeFolder: Qt.resolvedUrl("..")
+            // A committed folder with exactly one empty subfolder, so the
+            // listing does not depend on what else is in the source tree.
+            homeFolder: Qt.resolvedUrl("../fixtures/supportbundle-picker")
             focusReturnItem: launcher
         }
     }
@@ -104,14 +106,18 @@ TestCase {
         verify(saveButton.Accessible.description.length > 0)
         compare(dialogContent.Accessible.role, Accessible.Dialog)
 
-        tryVerify(() => list.count > 0 && list.itemAtIndex(0) !== null)
-        const initialFolder = String(picker.currentFolder)
+        tryVerify(() => list.count === 1 && list.itemAtIndex(0) !== null)
         const folderDelegate = list.itemAtIndex(0)
+        compare(folderDelegate.fileName, "reports")
+        // Navigation destroys the delegate, so keep its URL.
+        const subfolder = String(folderDelegate.fileUrl)
         folderDelegate.forceActiveFocus()
         tryVerify(() => folderDelegate.activeFocus)
         keyClick(Qt.Key_Return)
-        tryVerify(() => String(picker.currentFolder) !== initialFolder)
+        compare(String(picker.currentFolder), subfolder)
+        // Save turns on only once the new folder is the listed one.
         tryVerify(() => saveButton.enabled)
+        compare(list.count, 0)
 
         saveButton.forceActiveFocus()
         tryVerify(() => saveButton.activeFocus)
@@ -148,17 +154,17 @@ TestCase {
             picker, "supportBundleFolderSaveButton")
         verify(list !== null)
         verify(saveButton !== null)
-        tryVerify(() => saveButton.enabled && list.count > 0 &&
+        tryVerify(() => saveButton.enabled && list.count === 1 &&
                         list.itemAtIndex(0) !== null)
         const subfolder = list.itemAtIndex(0).fileUrl
 
-        // tests/quick/qml has no subfolders: an empty list is its listing.
+        // The subfolder has no folders: an empty list is its listing.
         navigateAndExpectSaveToWait(saveButton, subfolder)
         compare(list.count, 0)
         // Qt 6.11 can report Null for the first navigation after the model
         // is created; going back always starts from a settled Ready.
         navigateAndExpectSaveToWait(saveButton, picker.homeFolder)
-        verify(list.count > 0)
+        compare(list.count, 1)
 
         saveButton.forceActiveFocus()
         tryVerify(() => saveButton.activeFocus)

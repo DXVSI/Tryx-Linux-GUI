@@ -199,6 +199,7 @@ public:
     QString deviceAppVersion() const;
     int mediaTargetWidth() const;
     int mediaTargetHeight() const;
+    Q_INVOKABLE QString devicePresetTitle(const QString &mediaName) const;
     QString connectionStatus() const;
     QString diagnostic() const;
     quint32 apiVersion() const;

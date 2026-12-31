@@ -679,10 +679,12 @@ ScrollView {
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: root.runtime.displaySessionActive
+                        text: (root.runtime.displaySessionActive ||
+                               root.runtime.legacyConnected)
                               ? qsTr("Ready")
                               : qsTr("Waiting")
-                        color: root.runtime.displaySessionActive
+                        color: (root.runtime.displaySessionActive ||
+                                root.runtime.legacyConnected)
                                ? "#66d18f" : "#efb85f"
                     }
                 }

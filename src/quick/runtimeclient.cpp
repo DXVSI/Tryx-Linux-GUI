@@ -790,6 +790,18 @@ int RuntimeClient::mediaTargetHeight() const {
     return profile ? profile->mediaHeight : kTryxMediaTargetHeight;
 }
 
+QString RuntimeClient::devicePresetTitle(const QString &mediaName) const {
+    const auto profile = productProfileFor(connection_.productId);
+    if (profile) {
+        for (const PrinterPresetMedia &preset : profile->presets) {
+            if (preset.mediaFile == mediaName) {
+                return preset.presetId;
+            }
+        }
+    }
+    return {};
+}
+
 QString RuntimeClient::connectionStatus() const {
     if (!serviceAvailable_) {
         return tr("Runtime service is not running");

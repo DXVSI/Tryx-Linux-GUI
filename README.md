@@ -48,7 +48,7 @@ the maintainer; roadmap entries do not imply current compatibility.
 | [PANORAMA WB](https://www.tryx.com/en/products/liquid-cooling/panorama/panorama-wb/black) | Custom-loop CPU water block | 6.5-inch curved AMOLED, 2240 × 1080 | Community-tested; not maintainer-tested |
 | [STAGE ARGB 360](https://www.tryx.com/en/products/liquid-cooling/stage/stage/white) | AIO liquid cooler | Dual 4.0-inch IPS, 720 × 720 each | `391a:1041` mapped from the official application, not tested on hardware |
 | [TURRIS 620](https://www.tryx.com/en/products/liquid-cooling/turris/turris-620/black) | Dual-tower air cooler | 5.0-inch IPS, 1280 × 720 | Community-tested; not maintainer-tested |
-| [HOLO ARGB 360](https://www.tryx.com/en/products/liquid-cooling/holo/holo/white-360) | AIO liquid cooler | Holographic display, 640 × 480 | `391a:1051` mapped from the official application, not tested on hardware |
+| [HOLO ARGB 360](https://www.tryx.com/en/products/liquid-cooling/holo/holo/white-360) | AIO liquid cooler | Holographic display, 640 × 480 | `391a:1051` mapped from the official application, partly tested on hardware by users (#85) |
 | [PANORAMA V2](https://www.tryx.com/en/about/news/tryx-computex-2026) | AIO liquid cooler | 2K curved AMOLED | Announced for Q3 2026; planned |
 | [PANORAMA SE V2](https://www.tryx.com/en/about/news/tryx-computex-2026) | AIO liquid cooler | 2K curved AMOLED | Announced for Q3 2026; `391a:1071` mapped like the official application, not tested on hardware |
 
@@ -68,7 +68,7 @@ that every TRYX display has the same geometry or capabilities:
 | `391a:1011` | Panorama | 2240 × 1080 | PASE media, display, and overlay features; firmware flashing disabled; community-tested |
 | `391a:1031` | Panorama WB | 2240 × 1080 | Same feature set as Panorama `391a:1011`, following the official application's shared Panorama layout; firmware flashing disabled; community-tested |
 | `391a:1041` | STAGE ARGB 360 | 1440 × 720 | Mapped from the official application 2.6.0 (Panorama SE commands, a left and a right 720 × 720 area); the catalog and picture upload are confirmed on hardware (#57), the rest is not tested yet: media upload in the official media header (full screen with 60 fps video and GIF and 30 fps stills, one 720 × 720 area at 30 fps), FileList catalog with read-only device presets, full-screen Apply with Single/Loop/Shuffle, split-screen Apply with one medium per area, brightness and backlight, overlay metrics with hardware badges in one or both areas, saved layouts. No mirror, waterfall, custom badge text, media pull (Save as new/Replace), or firmware |
-| `391a:1051` | HOLO 360 | 640 × 480 | Mapped from the official application 2.6.0 (Panorama SE commands, one 4:3 area), not tested on hardware: media upload in the official media header with its 60 fps video and GIF and 30 fps stills, FileList catalog with read-only device presets, full-screen single-media Apply with Single/Loop/Shuffle, brightness and backlight, overlay metrics with hardware badges, saved layouts; the decoration light is kept as the device reports it. No split screen, mirror, waterfall, custom badge text, light controls, media pull (Save as new/Replace), or firmware |
+| `391a:1051` | HOLO 360 | 640 × 480 | Mapped from the official application 2.6.0 (Panorama SE commands, one 4:3 area); the catalog, full-screen Apply of device presets in Loop, a media upload, GIF and MP4 playback and the CPU and GPU overlays are confirmed on hardware by users (#85), the rest is not tested yet: media upload in the official media header with its 60 fps video and GIF and 30 fps stills, FileList catalog with read-only device presets, full-screen single-media Apply with Single/Loop/Shuffle, brightness and backlight, overlay metrics with hardware badges, saved layouts; the decoration light is kept as the device reports it. No split screen, mirror, waterfall, custom badge text, light controls, media pull (Save as new/Replace), or firmware |
 | `391a:1061` | Panorama SE / PASE | 2240 × 1080 | Same feature set as Panorama `391a:1011` (custom badge text stays `391a:1021` only); mapped to PASE like the official application 2.6.0; firmware flashing disabled; not tested on hardware |
 | `391a:1071` | Panorama SE V2 | 2240 × 1080 | Same feature set as Panorama `391a:1011`; the official application 2.6.0 drives it with the PASE screen profile; firmware flashing disabled, its firmware package differs; not tested on hardware |
 | `391a:10a1` | Panorama WB | 2240 × 1080 | Same feature set as Panorama `391a:1011`; mapped to Panorama WB like the official application 2.6.0; firmware flashing disabled; not tested on hardware |
@@ -253,6 +253,31 @@ to the user service. A separate Settings switch can create an owner-managed
 XDG Autostart entry for the GUI. Login start hides the initial window only when
 Hide to tray is selected and a tray host is actually available; otherwise the
 window is shown. This switch never changes the background runtime service.
+
+## What's new in 2.6.3
+
+- On Panorama displays and the HOLO 360, Apply no longer drops the session when
+  the display does not acknowledge the new settings. The app waits one second,
+  then succeeds only if the settings read back from the display match, as it
+  already does on the STAGE ARGB 360. Two users tested this change on their HOLO
+  360 displays with patched 2.6.2 builds (#85); the maintainer has no HOLO 360.
+  It was not tested on a Panorama display and is not proven to fix the black
+  screen reported in #81.
+- When Apply fails after a write that the display did not acknowledge, the error
+  no longer says that the display accepted the settings. This also applies to
+  the STAGE ARGB 360 and the Turris 620 (#83).
+- The GIF preview and the library thumbnail skip black opening frames. If the
+  first 90 frames are all black, they show the first one (#81).
+- Device presets show their names and the hint "Apply to view on device",
+  because the display provides no preview pictures for them (#81).
+- On a legacy serial or ADB connection, the sidebar and Settings show the session
+  as Ready, the Home indicator is green, and media upload is enabled (#79).
+- When a session starts soon after the previous one, a late answer to the old
+  session's ping is skipped. Before, it stopped the start with a request for a
+  physical reconnect (#82).
+- On legacy `cm01` displays, the memory load is sent instead of 0, a decimal GPU
+  temperature is sent as a whole number, and decimal metric values are read the
+  same way in every locale (#78).
 
 ## What's new in 2.6.2
 
@@ -641,7 +666,7 @@ runtime remote, and a working USB portal backend are required. Stop any other
 TRYX runtime before starting this build.
 
 ```fish
-flatpak install --user ./tryx-panorama-manager-2.6.2-experimental-x86_64.flatpak
+flatpak install --user ./tryx-panorama-manager-2.6.3-experimental-x86_64.flatpak
 flatpak run io.github.dxvsi.tryx_panorama_manager//experimental
 ```
 
@@ -675,16 +700,16 @@ Install a downloaded package with the package manager for your distribution:
 # Fedora. Enable RPM Fusion Free first because media conversion requires the
 # full ffmpeg package with the libx264 encoder.
 set tryx_fedora_release (rpm -E %fedora)
-sudo dnf install --allowerasing ./tryx-panorama-manager-2.6.2-1.fc$tryx_fedora_release.x86_64.rpm
+sudo dnf install --allowerasing ./tryx-panorama-manager-2.6.3-1.fc$tryx_fedora_release.x86_64.rpm
 
 # Ubuntu 24.04 or Linux Mint 22
-sudo apt install ./tryx-panorama-manager_2.6.2-1_amd64.deb
+sudo apt install ./tryx-panorama-manager_2.6.3-1_amd64.deb
 
 # Ubuntu 26.04
-sudo apt install ./tryx-panorama-manager_2.6.2-1_ubuntu26.04_amd64.deb
+sudo apt install ./tryx-panorama-manager_2.6.3-1_ubuntu26.04_amd64.deb
 
 # Arch Linux
-sudo pacman -U ./tryx-panorama-manager-2.6.2-1-x86_64.pkg.tar.zst
+sudo pacman -U ./tryx-panorama-manager-2.6.3-1-x86_64.pkg.tar.zst
 ```
 
 These commands use the distribution package manager to resolve and download
@@ -828,7 +853,7 @@ sudo dnf install -y android-tools unzip e2fsprogs ffmpeg mesa-demos
 
 **Permissions:**
 - User must be in `dialout` group (or `uucp` on Arch) for serial access
-- Supported printer-class devices use `391a:1011` for Panorama, `391a:1021` for Panorama SE / PASE, `391a:1031` for Panorama WB, and `391a:2011` for Turris 620; `391a:1041` (STAGE ARGB 360), `391a:1051` (HOLO 360), `391a:1061`, `391a:1071`, `391a:10a1` and `391a:10b1` are mapped like the official application but not tested on hardware; direct libusb access uses `/dev/bus/usb/*/*` and requires the `lp` group or a seat ACL from `TAG+="uaccess"`
+- Supported printer-class devices use `391a:1011` for Panorama, `391a:1021` for Panorama SE / PASE, `391a:1031` for Panorama WB, and `391a:2011` for Turris 620; `391a:1051` (HOLO 360) is mapped like the official application and partly tested on hardware by users (#85); `391a:1041` (STAGE ARGB 360), `391a:1061`, `391a:1071`, `391a:10a1` and `391a:10b1` are mapped like the official application but not tested on hardware; direct libusb access uses `/dev/bus/usb/*/*` and requires the `lp` group or a seat ACL from `TAG+="uaccess"`
 - Fedora's generic printer rule must not start CUPS `configure-printer` for this vendor protocol. The qmake install target places an early access rule and a late printer-suppression rule in `/usr/lib/udev/rules.d`; do not create same-named overrides in `/etc/udev/rules.d`, because they would shadow packaged updates.
 
 ### Display drops off USB and only returns after a power-off

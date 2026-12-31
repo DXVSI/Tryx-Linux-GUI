@@ -77,8 +77,9 @@ void collectPaseMetricValues(const SystemMetrics &metrics,
 }
 
 QStringList legacyOverlayMetrics(const QStringList &collectedLabels) {
-    // CPU and GPU power have no PcInfo field there, and the firmware knows
-    // memory load only as "Memory Utilization", so they are not offered.
+    // CPU and GPU power have no PcInfo field there. Memory load is sent, but
+    // the firmware lists it as "Memory Utilization" and nobody has seen it
+    // drawn on a cm01 yet, so it is not offered either.
     static const QStringList kPcInfoLabels = {
         QStringLiteral("CPU Temperature"), QStringLiteral("CPU Frequency"),
         QStringLiteral("CPU Usage"), QStringLiteral("GPU Temperature"),

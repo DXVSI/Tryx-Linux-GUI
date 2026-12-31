@@ -156,6 +156,7 @@ DISTFILES += \
     tests/quick/releaseupdatecontroller_tests.pro \
     tests/quick/releaseupdatecontroller_tests.cpp \
     tests/quick/tst_quickmodels.cpp \
+    tests/quick/fixtures/supportbundle-picker/reports/.gitkeep \
     $$QML_TEST_FILES
 
 QMLLINT = $$[QT_HOST_BINS]/qmllint

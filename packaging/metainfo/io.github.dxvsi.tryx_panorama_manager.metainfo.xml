@@ -33,6 +33,19 @@
   <url type="bugtracker">https://github.com/DXVSI/Tryx-Linux-GUI/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="2.6.3" type="stable" date="2026-12-31">
+      <description>
+        <ul>
+          <li>On the Panorama family and the HOLO 360, keep the session when the display does not acknowledge a new configuration: Apply waits one second, then confirms the write by reading the configuration back, as it already does for the STAGE ARGB 360, instead of closing the session. Two users tested this change on their HOLO 360 displays with patched 2.6.2 builds; the maintainer has no HOLO 360. It was not tested on a Panorama display and is not proven to fix the black screen reported in issue 81.</li>
+          <li>When Apply fails after a write that the display did not acknowledge, no longer say that the display accepted the settings. This also applies to the STAGE ARGB 360 and the Turris 620.</li>
+          <li>Skip black opening frames in the GIF editor preview and the media library thumbnail; the first frame is still used when the first 90 frames are all black.</li>
+          <li>Show the names of device presets in the media library, with a hint that they can be viewed on the device after Apply.</li>
+          <li>On a legacy serial or ADB connection, show the display session as Ready in the sidebar and Settings, turn the Home indicator green, and enable media upload.</li>
+          <li>Drop a late answer to the previous session's ping while a new session starts, instead of asking for a physical reconnect.</li>
+          <li>On a legacy cm01 display, send the memory load and a whole-number GPU temperature, and read decimal metric values the same way in every locale.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.6.2" type="stable" date="2026-12-23">
       <description>
         <ul>

@@ -90,6 +90,11 @@ TestCase {
     QtObject {
         id: runtimeMock
 
+        function devicePresetTitle(mediaName) {
+            return mediaName === "two.mp4.h264_2240x1080"
+                   ? "Pre-set 2: Migration" : ""
+        }
+
         property bool displaySessionActive: true
         property bool operationBusy: false
         property bool compatible: true
@@ -977,6 +982,30 @@ TestCase {
                 "Device preset")
     }
 
+    function test_devicePresetCardShowsTitleAndHint() {
+        const page = createTemporaryObject(
+            panoramaComponent, testCase, {"width": 900, "height": 1600})
+        verify(page !== null)
+        wait(0)
+
+        compare(findChild(page, "mediaTitle-media-one").text,
+                "one.mp4.h264_2240x1080")
+        compare(findChild(page, "mediaPlaceholder-media-one").text,
+                "No preview")
+
+        const card = findChild(page, "mediaCard-media-two")
+        const hint = findChild(page, "mediaPlaceholder-media-two")
+        const badge = findChild(page, "mediaOriginBadge-media-two")
+        compare(findChild(page, "mediaTitle-media-two").text,
+                "Pre-set 2: Migration")
+        compare(hint.text, "Apply to view on device")
+        verify(!hint.truncated)
+        verify(hint.contentHeight <= hint.height)
+        verify(hint.y >= badge.y + badge.height)
+        verify(card.Accessible.description.startsWith(
+                   "Pre-set 2: Migration, Device preset"))
+    }
+
     function test_mediaCardMetadataFitsCompactWidthAndKeyboard() {
         const longName =
             "a-very-long-user-media-name-that-must-remain-accessible" +
@@ -1064,6 +1093,24 @@ TestCase {
         compare(hint.visible, true)
         page.playMode = "Loop"
         compare(hint.visible, false)
+    }
+
+    function test_legacyConnectedEnablesMediaUpload() {
+        runtimeMock.legacyConnected = false
+        runtimeMock.displaySessionActive = false
+        const page = createTemporaryObject(
+            panoramaComponent, testCase,
+            {"width": 1000, "height": 700})
+        verify(page !== null)
+        const uploadButton = findChild(page, "uploadMediaButton")
+        verify(uploadButton !== null)
+        compare(uploadButton.enabled, false)
+
+        runtimeMock.legacyConnected = true
+        compare(uploadButton.enabled, true)
+
+        runtimeMock.legacyConnected = false
+        runtimeMock.displaySessionActive = true
     }
 
     function test_mediaActionsArePerCardAndBrightnessIsBounded() {
